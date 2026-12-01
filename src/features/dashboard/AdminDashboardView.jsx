@@ -10,6 +10,7 @@ import { LoansModule } from "../loans/LoansModule";
 import { MembersModule } from "../members/MembersModule";
 import { SettingsModule } from "../settings/SettingsModule";
 import { CustomCaisseTooltip } from "./CustomCaisseTooltip";
+import { DashboardOverview } from './DashboardOverview';
 
 const AdminDashboardView = ({
   operations,
@@ -24,6 +25,9 @@ const AdminDashboardView = ({
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profilePanel, setProfilePanel] = useState(null);
+  const [createLoanKey, setCreateLoanKey] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
 
   // Calculs dynamiques si de nouvelles opérations sont ajoutées
@@ -146,9 +150,7 @@ const AdminDashboardView = ({
 
   return (
     <div
-      className={`w-full bg-[#EFE7D8] rounded-2xl overflow-hidden shadow-2xl border border-[#D6BE8E]/70 flex relative ${
-        compact ? 'min-h-[640px]' : 'min-h-[720px]'
-      }`}
+      className="w-full min-h-screen bg-[#EFE7D8] overflow-hidden flex relative"
     >
       {/* Sidebar Desktop */}
       <aside className="hidden lg:block w-[225px] shrink-0 border-r border-[#C99A3B]/25">
@@ -238,17 +240,27 @@ const AdminDashboardView = ({
 
             <div className="hidden sm:block h-8 w-px bg-[#DFCFAF]" />
 
-            <div className="flex items-center gap-2.5 cursor-pointer group">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#B8872C] via-[#7A5416] to-[#4A320C] p-[2px] shadow-sm">
-                <div className="w-full h-full rounded-full bg-gradient-to-br from-[#8F651D] to-[#4F350C] flex items-center justify-center text-[#FCE7A2] font-serif font-bold text-xs">
-                  AD
+            <div className="relative">
+              <button type="button" aria-label="Menu du profil" aria-expanded={profileOpen} onClick={() => setProfileOpen((open) => !open)} className="flex items-center gap-2.5 group rounded-lg px-1 py-1 hover:bg-[#F0E3CA] focus:outline-none focus:ring-2 focus:ring-[#A5741C]">
+                <span className="w-9 h-9 rounded-full bg-[#76521A] text-[#FCE7A2] flex items-center justify-center font-serif font-bold text-xs">AD</span>
+                <span className="hidden sm:block leading-tight text-left">
+                  <span className="block text-[13px] font-bold text-[#231B11]">Administrateur</span>
+                  <span className="block text-[11px] text-[#78654A]">Compte de démonstration</span>
+                </span>
+                <ChevronDown className="w-4 h-4 text-[#6B5A42]" />
+              </button>
+              {profileOpen && (
+                <div className="absolute right-0 mt-2 w-64 z-40 bg-[#FFFDF8] border border-[#DFC99D] rounded-xl shadow-2xl p-2 text-sm text-[#241B10]">
+                  {[
+                    ['Profil', 'profil'],
+                    ['Règlement intérieur', 'reglement'],
+                    ['Messagerie', 'messagerie']
+                  ].map(([label, key]) => (
+                    <button key={key} type="button" onClick={() => { setProfilePanel(key); setProfileOpen(false); }} className="block text-left w-full rounded-lg px-3 py-2 hover:bg-[#F3E7CE]">{label}</button>
+                  ))}
+                  <a href="?espace=membre" className="block rounded-lg px-3 py-2 hover:bg-[#F3E7CE] border-t border-[#E8D8B8]">Aperçu de l'espace membre</a>
                 </div>
-              </div>
-              <div className="hidden sm:block leading-tight">
-                <div className="text-[13px] font-bold text-[#231B11]">Administrateur</div>
-                <div className="text-[11px] text-[#78654A]">Superviseur</div>
-              </div>
-              <ChevronDown className="w-4 h-4 text-[#6B5A42] hidden sm:block group-hover:text-[#231B11]" />
+              )}
             </div>
           </div>
         </header>
@@ -256,279 +268,14 @@ const AdminDashboardView = ({
         {/* Contenu Principal */}
         <main className="p-4 sm:p-5 space-y-4 flex-1">
           {activeTab === 'dashboard' ? (
-            <>
-              {/* Ligne des 5 KPIs */}
-              <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
-                {kpis.map((kpi, idx) => {
-                  const Icon = kpi.icon;
-                  return (
-                    <div
-                      key={idx}
-                      className="bg-gradient-to-b from-[#FFFDF8] to-[#F7EFE0] border border-[#E4D3B2] rounded-xl px-3.5 py-3 shadow-xs hover:shadow-md transition-shadow flex items-center gap-3"
-                    >
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#F3E2BE] to-[#DFC082] flex items-center justify-center shrink-0 border border-[#D4AF5F]/40">
-                        <Icon className="w-5 h-5 text-[#6E4D16]" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-[17px] xl:text-[18px] font-bold text-[#1F170C] leading-tight truncate">
-                          {kpi.value}
-                        </div>
-                        <div className="text-[11px] font-medium text-[#5C4C35] leading-snug">
-                          {kpi.label}
-                        </div>
-                        {kpi.sub && (
-                          <div className="text-[10px] text-[#7D6A4E] mt-0.5 truncate">
-                            {kpi.sub}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </section>
-
-              {/* Ligne Graphiques : Évolution de la caisse + Répartition des fonds */}
-              <section className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-                {/* Évolution de la caisse */}
-                <div className="xl:col-span-7 bg-[#FDFBF6] border border-[#E4D3B2] rounded-2xl p-4 shadow-xs flex flex-col">
-                  <div className="flex items-center justify-between mb-3">
-                    <h2 className="font-serif text-[16px] font-bold text-[#21180E]">
-                      Évolution de la caisse
-                    </h2>
-                    <span className="text-[11px] font-medium text-[#8A7350] bg-[#F5ECDA] px-2.5 py-0.5 rounded-full">
-                      Exercice 2026
-                    </span>
-                  </div>
-                  <div className="w-full h-[215px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart
-                        data={INITIAL_CAISSE_DATA}
-                        margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
-                      >
-                        <defs>
-                          <linearGradient id="caisseGoldFill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#D4A03E" stopOpacity={0.55} />
-                            <stop offset="95%" stopColor="#E9C982" stopOpacity={0.05} />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid
-                          strokeDasharray="3 3"
-                          vertical={false}
-                          stroke="#EAE0CC"
-                        />
-                        <XAxis
-                          dataKey="month"
-                          axisLine={{ stroke: '#DFCFAF' }}
-                          tickLine={false}
-                          tick={{ fill: '#5F4E37', fontSize: 11 }}
-                        />
-                        <YAxis
-                          domain={[0, 250000]}
-                          ticks={[0, 50000, 100000, 150000, 200000, 250000]}
-                          axisLine={false}
-                          tickLine={false}
-                          width={54}
-                          tick={{ fill: '#5F4E37', fontSize: 11 }}
-                          tickFormatter={(v) =>
-                            v === 0 ? '0' : v.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
-                          }
-                        />
-                        <Tooltip content={<CustomCaisseTooltip />} />
-                        <Area
-                          type="monotone"
-                          dataKey="montant"
-                          stroke="#9E6E1E"
-                          strokeWidth={2.5}
-                          fill="url(#caisseGoldFill)"
-                          dot={{
-                            r: 4,
-                            fill: '#FFFBF0',
-                            stroke: '#9E6E1E',
-                            strokeWidth: 2
-                          }}
-                          activeDot={{
-                            r: 6,
-                            fill: '#D4A03E',
-                            stroke: '#FFFBF0',
-                            strokeWidth: 2
-                          }}
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-
-                {/* Répartition des fonds */}
-                <div className="xl:col-span-5 bg-[#FDFBF6] border border-[#E4D3B2] rounded-2xl p-4 shadow-xs flex flex-col">
-                  <h2 className="font-serif text-[16px] font-bold text-[#21180E] mb-2">
-                    Répartition des fonds
-                  </h2>
-                  <div className="flex-1 flex flex-col sm:flex-row items-center justify-center gap-4">
-                    <div className="relative w-[175px] h-[175px] shrink-0">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            data={REPARTITION_DATA}
-                            cx="50%"
-                            cy="50%"
-                            innerRadius={52}
-                            outerRadius={78}
-                            startAngle={90}
-                            endAngle={-270}
-                            paddingAngle={1.5}
-                            dataKey="percent"
-                            stroke="none"
-                          >
-                            {REPARTITION_DATA.map((entry, index) => (
-                              <Cell key={`cell-${index}`} fill={entry.color} />
-                            ))}
-                          </Pie>
-                          <Tooltip
-                            formatter={(val, name) => [`${val} %`, name]}
-                            contentStyle={{
-                              backgroundColor: '#1C1712',
-                              borderColor: '#D4A441',
-                              borderRadius: '8px',
-                              color: '#FBF6EA',
-                              fontSize: '12px'
-                            }}
-                          />
-                        </PieChart>
-                      </ResponsiveContainer>
-                      {/* Centre du Donut */}
-                      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                        <span className="text-[15px] font-bold text-[#21180E]">
-                          {formatEuro(totalCotisations)}
-                        </span>
-                        <span className="text-[11px] text-[#7A674B] font-medium">Total</span>
-                      </div>
-                    </div>
-
-                    {/* Légende personnalisée */}
-                    <div className="space-y-2.5 text-[13px] min-w-[130px]">
-                      {REPARTITION_DATA.map((item) => (
-                        <div key={item.name} className="flex items-center gap-2.5">
-                          <span
-                            className="w-3 h-3 rounded-full shrink-0 shadow-xs"
-                            style={{ backgroundColor: item.color }}
-                          />
-                          <span className="text-[#2D2214] font-medium">
-                            {item.name}{' '}
-                            <span className="text-[#6B5A42] font-normal">({item.percent} %)</span>
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              {/* Ligne Bas : Dernières opérations + Actions rapides */}
-              <section className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-                {/* Dernières opérations */}
-                <div className="xl:col-span-8 bg-[#FDFBF6] border border-[#E4D3B2] rounded-2xl p-4 shadow-xs">
-                  <div className="flex items-center justify-between mb-3">
-                    <h2 className="font-serif text-[16px] font-bold text-[#21180E]">
-                      Dernières opérations
-                    </h2>
-                    <ChevronDown className="w-4 h-4 text-[#8C7756]" />
-                  </div>
-
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse min-w-[500px]">
-                      <thead>
-                        <tr className="bg-[#EFE5D1] text-[#4C3D28] text-[12px] font-semibold">
-                          <th className="py-2 px-3 rounded-l-lg">Date</th>
-                          <th className="py-2 px-3">Opération</th>
-                          <th className="py-2 px-3">Membre</th>
-                          <th className="py-2 px-3 text-right">Montant</th>
-                          <th className="py-2 px-3 text-center rounded-r-lg">Statut</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#EFE6D4] text-[13px]">
-                        {operations.slice(0, 6).map((op) => (
-                          <tr
-                            key={op.id}
-                            className="hover:bg-[#FAF4E8] transition-colors"
-                          >
-                            <td className="py-2.5 px-3 text-[#4E3F2A] whitespace-nowrap">
-                              {op.date}
-                            </td>
-                            <td className="py-2.5 px-3 font-medium text-[#241B10] whitespace-nowrap">
-                              <div className="flex items-center gap-2">
-                                <OperationIcon type={op.type} />
-                                <span>{op.label}</span>
-                              </div>
-                            </td>
-                            <td className="py-2.5 px-3 text-[#3E3120] whitespace-nowrap">
-                              {op.member}
-                            </td>
-                            <td
-                              className={`py-2.5 px-3 text-right font-bold whitespace-nowrap ${
-                                op.amountTone === 'red'
-                                  ? 'text-[#C53030]'
-                                  : 'text-[#1D7A3C]'
-                              }`}
-                            >
-                              {op.amountDisplay}
-                            </td>
-                            <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                              <span
-                                className={`inline-block px-2.5 py-0.5 rounded-md text-[11px] font-semibold ${getStatusBadgeStyle(
-                                  op.statusTone
-                                )}`}
-                              >
-                                {op.status}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                {/* Actions rapides */}
-                <div className="xl:col-span-4 bg-[#FDFBF6] border border-[#E4D3B2] rounded-2xl p-4 shadow-xs flex flex-col">
-                  <h2 className="font-serif text-[16px] font-bold text-[#21180E] mb-3">
-                    Actions rapides
-                  </h2>
-                  <div className="space-y-2.5 flex-1 flex flex-col justify-between">
-                    <button
-                      onClick={() => setActiveTab('prets')}
-                      className="w-full py-2.5 px-4 rounded-xl gold-pill-active text-[#1E1508] font-bold text-[13px] flex items-center gap-3 shadow-sm hover:brightness-105 active:scale-[0.99] transition-all"
-                    >
-                      <Plus className="w-4 h-4 stroke-[2.5]" />
-                      <span>Nouveau prêt</span>
-                    </button>
-
-                    <button
-                      onClick={() => onOpenModal('cotisation')}
-                      className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-b from-[#FAF4E6] to-[#EFE2C6] border border-[#DFC798] text-[#2A1F10] font-semibold text-[13px] flex items-center gap-3 hover:from-[#F6ECD6] hover:to-[#E8D5AE] active:scale-[0.99] transition-all"
-                    >
-                      <Coins className="w-4 h-4 text-[#9B6D1D]" />
-                      <span>Enregistrer une cotisation</span>
-                    </button>
-
-                    <button
-                      onClick={() => onOpenModal('remboursement')}
-                      className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-b from-[#FAF4E6] to-[#EFE2C6] border border-[#DFC798] text-[#2A1F10] font-semibold text-[13px] flex items-center gap-3 hover:from-[#F6ECD6] hover:to-[#E8D5AE] active:scale-[0.99] transition-all"
-                    >
-                      <RefreshCw className="w-4 h-4 text-[#9B6D1D]" />
-                      <span>Saisir un remboursement</span>
-                    </button>
-
-                    <button
-                      onClick={() => setActiveTab('tontine')}
-                      className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-b from-[#FAF4E6] to-[#EFE2C6] border border-[#DFC798] text-[#2A1F10] font-semibold text-[13px] flex items-center gap-3 hover:from-[#F6ECD6] hover:to-[#E8D5AE] active:scale-[0.99] transition-all"
-                    >
-                      <Users className="w-4 h-4 text-[#9B6D1D]" />
-                      <span>Gérer la tontine (bénéficiaire)</span>
-                    </button>
-                  </div>
-                </div>
-              </section>
-            </>
+            <DashboardOverview
+              operations={operations}
+              onOpenModal={onOpenModal}
+              onCreateLoan={() => {
+                setCreateLoanKey((key) => key + 1);
+                setActiveTab('prets');
+              }}
+            />
           ) : activeTab === 'membres' ? (
             <MembersModule
               members={members}
@@ -537,6 +284,7 @@ const AdminDashboardView = ({
             />
           ) : activeTab === 'prets' ? (
             <LoansModule
+              startCreateKey={createLoanKey}
               members={members}
               onCreateLoan={onCreateLoan}
               onGoToDashboard={() => setActiveTab('dashboard')}
@@ -609,6 +357,15 @@ const AdminDashboardView = ({
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+          {profilePanel && (
+            <div role="dialog" aria-modal="true" aria-label="Information du profil" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4">
+              <div className="bg-[#FFFDF8] text-[#2A1E10] border border-[#D4A441] rounded-2xl shadow-2xl max-w-md w-full p-5 space-y-3">
+                <div className="flex justify-between gap-3 items-center"><h2 className="font-serif font-bold text-lg">{profilePanel === 'profil' ? 'Profil de démonstration' : profilePanel === 'reglement' ? 'Règlement intérieur' : 'Messagerie'}</h2><button type="button" onClick={() => setProfilePanel(null)} aria-label="Fermer" className="p-2 rounded-lg hover:bg-[#F3E7CE]"><X className="w-4 h-4"/></button></div>
+                <p className="text-sm text-[#615037]">{profilePanel === 'profil' ? 'Aucun utilisateur réel n’est connecté. Photo et informations personnelles à activer après définition des rôles et authentification.' : profilePanel === 'reglement' ? 'Document officiel à fournir et à versionner par le commanditaire. Aucun règlement n’a été inventé.' : 'La diffusion générale ou ciblée nécessite une authentification, des permissions et un backend. Aucun message ne peut être envoyé depuis ce prototype.'}</p>
+                <p className="text-xs text-[#8A6C3D]">Prototype uniquement - décisions DEC-014 à DEC-016 en attente.</p>
               </div>
             </div>
           )}

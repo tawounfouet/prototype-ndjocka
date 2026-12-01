@@ -1,12 +1,15 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Home, Users, Coins, HandCoins, BarChart3, Hourglass, Plus, Eye, ArrowRight, CheckCircle2, X, Search, Check, Calendar, Pencil, ArrowLeft, ChevronRight, Percent, Info, Shield, ArrowLeftRight, GitBranch } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { formatEuro, formatEuroDecimal, formatPercentDecimal } from "../../shared/lib/money";
 import { buildLoanSchedule } from "./lib/loanCalculations";
 
-const LoansModule = ({ members, onCreateLoan, onGoToDashboard }) => {
+const LoansModule = ({ members, onCreateLoan, onGoToDashboard, startCreateKey = 0 }) => {
   // 'detail' (UI-05) | 'create' (UI-04)
-  const [loanView, setLoanView] = useState('detail');
+  const [loanView, setLoanView] = useState(startCreateKey > 0 ? 'create' : 'detail');
+  useEffect(() => {
+    if (startCreateKey > 0) setLoanView('create');
+  }, [startCreateKey]);
 
   // Liste des prêts enregistrés (pré-remplie avec le prêt de K. Martin de la maquette UI-05)
   const [loansList, setLoansList] = useState([
@@ -384,18 +387,17 @@ const LoansModule = ({ members, onCreateLoan, onGoToDashboard }) => {
             <div className="relative">
               <Calendar className="w-4 h-4 text-[#8C7756] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <select
+                aria-label="Horizon de projection"
                 value={projectionMonths}
                 onChange={(e) => {
                   setProjectionMonths(Number(e.target.value));
                   setShowAllScheduleRows(false);
                 }}
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#FAF6EE] border border-[#DFC99D] text-xs sm:text-[13px] font-semibold text-[#22190E] focus:outline-none focus:border-[#B68122]"
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#8E6B33] text-xs sm:text-[13px] font-semibold text-[#17120B] focus:outline-none focus:ring-2 focus:ring-[#A5741C]"
               >
-                <option value={3}>Projection sur 3 mois</option>
-                <option value={6}>Projection sur 6 mois</option>
-                <option value={12}>Projection sur 12 mois</option>
-                <option value={18}>Projection sur 18 mois</option>
-                <option value={24}>Projection sur 24 mois</option>
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => (
+                  <option key={month} value={month}>Projection sur {month} mois</option>
+                ))}
               </select>
             </div>
 
@@ -797,9 +799,10 @@ const LoansModule = ({ members, onCreateLoan, onGoToDashboard }) => {
                   <div className="relative">
                     <Percent className="w-4 h-4 text-[#9B6D1D] absolute left-3 top-1/2 -translate-y-1/2" />
                     <select
+                      aria-label="Taux d'intérêt mensuel"
                       value={monthlyRate}
                       onChange={(e) => setMonthlyRate(Number(e.target.value))}
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#FAF6EE] border border-[#DFC99D] text-sm font-bold text-[#22190E] focus:outline-none focus:border-[#B68122]"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-[#8E6B33] text-sm font-bold text-[#17120B] focus:outline-none focus:ring-2 focus:ring-[#A5741C] focus:border-[#A5741C]"
                     >
                       <option value={2.5}>2,50 %</option>
                       <option value={3}>3,00 %</option>
@@ -835,15 +838,14 @@ const LoansModule = ({ members, onCreateLoan, onGoToDashboard }) => {
                   <div className="relative">
                     <Hourglass className="w-4 h-4 text-[#9B6D1D] absolute left-3 top-1/2 -translate-y-1/2" />
                     <select
+                      aria-label="Durée de projection (mois)"
                       value={durationMonths}
                       onChange={(e) => setDurationMonths(Number(e.target.value))}
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#FAF6EE] border border-[#DFC99D] text-sm font-bold text-[#22190E] focus:outline-none focus:border-[#B68122]"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-[#8E6B33] text-sm font-bold text-[#17120B] focus:outline-none focus:ring-2 focus:ring-[#A5741C] focus:border-[#A5741C]"
                     >
-                      <option value={3}>3 mois</option>
-                      <option value={6}>6 mois</option>
-                      <option value={12}>12 mois</option>
-                      <option value={18}>18 mois</option>
-                      <option value={24}>24 mois</option>
+                      {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => (
+                        <option key={month} value={month}>{month} mois</option>
+                      ))}
                     </select>
                   </div>
                 </div>

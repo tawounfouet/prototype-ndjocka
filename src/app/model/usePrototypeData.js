@@ -5,7 +5,7 @@ import { formatEuro, formatEuroDecimal, formatPercentDecimal } from '../../share
 export function usePrototypeData() {
   // 'duo' (Desktop + Mobile côte à côte), 'desktop' (Admin plein écran), 'mobile' (Membre)
   const [viewMode, setViewMode] = useState('desktop');
-  const [activeAdminTab, setActiveAdminTab] = useState('prets');
+  const [activeAdminTab, setActiveAdminTab] = useState('dashboard');
   const [members, setMembers] = useState(SAMPLE_MEMBERS);
   const [operations, setOperations] = useState(INITIAL_OPERATIONS);
   const [mobileOps, setMobileOps] = useState(MOBILE_INITIAL_OPERATIONS);
@@ -54,31 +54,39 @@ export function usePrototypeData() {
     );
   };
 
-  const handleAddOperation = ({ type, member, amount }) => {
+  const handleAddOperation = ({ type, member, amount = 0, month, mealAmount = 0, presenceStatus }) => {
+    const labels = {
+      pret: 'Prêt accordé',
+      cotisation: 'Cotisation',
+      epargne: 'Épargne',
+      remboursement: 'Remboursement',
+      presence: 'Présence : ' + ({ present: 'Présent', absent: 'Absent', retard: 'Retard' }[presenceStatus] || 'À vérifier')
+    };
+    const now = new Date();
+    const isPresence = type === 'presence';
     const newOp = {
       id: Date.now(),
-      date: '26 nov. 2026',
+      date: new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }).format(now),
+      demoFY: 'FY' + String(now.getFullYear()).slice(-2),
+      demoMonth: month || now.getMonth() + 1,
       type,
-      label:
-        type === 'pret'
-          ? 'Prêt accordé'
-          : type === 'cotisation'
-          ? 'Cotisation'
-          : 'Remboursement',
+      label: labels[type] || 'Opération',
       member,
-      amount,
-      amountDisplay: formatEuro(amount),
+      amount: Number(amount) || 0,
+      mealAmount: Number(mealAmount) || 0,
+      presenceStatus: presenceStatus || null,
+      amountDisplay: isPresence ? 'Sans montant' : formatEuro(Number(amount) || 0),
       amountTone: type === 'pret' ? 'red' : 'green',
-      status: type === 'pret' ? 'Validé' : 'Enregistré',
-      statusTone: type === 'pret' ? 'green' : 'amber'
+      status: 'Simulé',
+      statusTone: 'amber'
     };
-
+    // État de démonstration en mémoire, sans sauvegarde ni transaction réelle.
     setOperations((prev) => [newOp, ...prev]);
 
-    if (member === 'K. Martin') {
+    if (member === 'K. Martin' && !isPresence) {
       setMobileOps((prev) => [
         {
-          id: `m-${Date.now()}`,
+          id: 'm-' + Date.now(),
           type,
           label: newOp.label,
           date: newOp.date,
