@@ -9,7 +9,7 @@ const items = [
 ];
 
 describe('filtres exploratoires MTD et YTD', () => {
-  it('n'invente pas de données pour les exercices sans opérations', () => {
+  it("n'invente pas de données pour les exercices sans opérations", () => {
     expect(filterDemoOperations(items, 'FY30', 'YTD', 12)).toEqual([]);
   });
   it('filtre un mois exact en MTD', () => {
