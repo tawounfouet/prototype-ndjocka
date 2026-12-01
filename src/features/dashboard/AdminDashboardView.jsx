@@ -4,7 +4,7 @@ import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tool
 import { INITIAL_CAISSE_DATA, REPARTITION_DATA, SIDEBAR_ITEMS } from "../../data/demoData";
 import { formatEuro } from "../../shared/lib/money";
 import { NdjockaLogo } from "../../shared/ui/NdjockaLogo";
-import { PalmSilhouette } from "../../shared/ui/PalmSilhouette";
+import { SidebarUtilities } from "./SidebarUtilities";
 import { OperationIcon } from "../../shared/ui/OperationIcon";
 import { LoansModule } from "../loans/LoansModule";
 import { MembersModule } from "../members/MembersModule";
@@ -93,8 +93,14 @@ const AdminDashboardView = ({
     return 'bg-[#FDE2E1] text-[#B92B27] border border-[#F5BDBA]';
   };
 
+  const openLoanCreator = () => {
+    setCreateLoanKey((key) => key + 1);
+    setActiveTab('prets');
+    setMobileMenuOpen(false);
+  };
+
   const renderSidebarContent = () => (
-    <div className="flex flex-col h-full relative overflow-hidden bg-gradient-to-b from-[#17130F] via-[#1C1712] to-[#120E0A] text-[#E9DFC9]">
+    <div className="flex flex-col h-full min-h-0 overflow-y-auto overscroll-contain bg-gradient-to-b from-[#17130F] via-[#1C1712] to-[#120E0A] text-[#E9DFC9] custom-scrollbar">
       {/* Logo Header */}
       <div className="px-4 pt-5 pb-4 flex items-center gap-2 border-b border-[#D4A441]/15">
         <NdjockaLogo size="sm" showPalmLeft={true} />
@@ -112,7 +118,7 @@ const AdminDashboardView = ({
       </div>
 
       {/* Navigation Links */}
-      <nav className="flex-1 px-2.5 py-3 space-y-1 overflow-y-auto relative z-10 custom-scrollbar">
+      <nav aria-label="Navigation principale" className="shrink-0 px-2.5 py-3 space-y-1 relative z-10">
         {SIDEBAR_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -140,11 +146,13 @@ const AdminDashboardView = ({
         })}
       </nav>
 
-      {/* Décoration Palmier Doré en bas de la sidebar */}
-      <div className="relative h-28 pointer-events-none select-none overflow-hidden shrink-0">
-        <PalmSilhouette className="w-40 h-40 absolute -bottom-4 -left-2 opacity-80" />
-        <div className="absolute bottom-0 inset-x-0 h-10 bg-gradient-to-t from-[#C7932E]/25 to-transparent" />
-      </div>
+      <SidebarUtilities
+        onCreateLoan={openLoanCreator}
+        onRecordContribution={() => {
+          onOpenModal('cotisation');
+          setMobileMenuOpen(false);
+        }}
+      />
     </div>
   );
 
@@ -153,7 +161,7 @@ const AdminDashboardView = ({
       className="w-full min-h-screen bg-[#EFE7D8] overflow-hidden flex relative"
     >
       {/* Sidebar Desktop */}
-      <aside className="hidden lg:block w-[225px] shrink-0 border-r border-[#C99A3B]/25">
+      <aside className="hidden lg:block sticky top-0 self-start h-screen w-[225px] shrink-0 border-r border-[#C99A3B]/25">
         {renderSidebarContent()}
       </aside>
 
@@ -164,7 +172,7 @@ const AdminDashboardView = ({
             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative w-64 max-w-[80vw] h-full z-10 shadow-2xl">
+          <div className="relative w-64 max-w-[80vw] h-[100dvh] z-10 shadow-2xl">
             <button
               onClick={() => setMobileMenuOpen(false)}
               className="absolute top-3 right-3 z-20 p-1.5 rounded-full bg-[#2B2218] text-[#E6C26E]"
@@ -271,10 +279,7 @@ const AdminDashboardView = ({
             <DashboardOverview
               operations={operations}
               onOpenModal={onOpenModal}
-              onCreateLoan={() => {
-                setCreateLoanKey((key) => key + 1);
-                setActiveTab('prets');
-              }}
+              onCreateLoan={openLoanCreator}
             />
           ) : activeTab === 'membres' ? (
             <MembersModule
