@@ -158,7 +158,7 @@ const AdminDashboardView = ({
 
   return (
     <div
-      className="w-full min-h-screen bg-[#EFE7D8] overflow-hidden flex relative"
+      className="w-full min-h-screen bg-[#EFE7D8] overflow-x-clip flex relative"
     >
       {/* Sidebar Desktop */}
       <aside className="hidden lg:block sticky top-0 self-start h-screen w-[225px] shrink-0 border-r border-[#C99A3B]/25">
