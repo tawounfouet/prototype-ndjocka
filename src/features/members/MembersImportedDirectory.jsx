@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, BookUser, RefreshCw, Search, ShieldCheck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-
-const COLUMNS = 'member_ref,last_name,first_name,association_function,phone_raw,email,city,joined_year,profile_complete_source';
+import { listAdminMembers, classifyLoanDataError } from '../loans/api/loansRepository';
 
 export function MembersImportedDirectory() {
   const [members, setMembers] = useState([]);
@@ -21,20 +20,17 @@ export function MembersImportedDirectory() {
       setLoading(true);
       setError('');
       // Every read is guarded by server-side RLS (active admin role only).
-      const { data, error: requestError } = await supabase
-        .from('ndjocka_members')
-        .select(COLUMNS)
-        .order('member_ref', { ascending: true })
-        .limit(500);
-
-      if (!current) return;
-      if (requestError) {
-        setError("Impossible de récupérer l'annuaire. Vérifiez votre habilitation administrateur et la connexion Supabase.");
+      try {
+        const data = await listAdminMembers(supabase, { purpose: 'directory' });
+        if (!current) return;
+        setMembers(data);
+      } catch (requestError) {
+        if (!current) return;
+        setError(classifyLoanDataError(requestError).message);
         setMembers([]);
-      } else {
-        setMembers(data || []);
+      } finally {
+        if (current) setLoading(false);
       }
-      setLoading(false);
     }
     void load();
     return () => { current = false; };
