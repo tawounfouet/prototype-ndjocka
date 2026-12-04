@@ -71,6 +71,14 @@ export function AuthProvider({ children }) {
     return error;
   }, []);
 
+  const signInWithGoogle = useCallback(async () => {
+    if (!supabase) return { error: new Error('Supabase non configuré') };
+    return supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin + '/' }
+    });
+  }, []);
+
   const sendPasswordReset = useCallback(async (email) => {
     if (!supabase) return { error: new Error('Supabase non configuré') };
     return supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
@@ -86,7 +94,7 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={{
     ...state,
     configured: isSupabaseConfigured,
-    signIn, signOut, refresh, sendPasswordReset, updatePassword
+    signIn, signInWithGoogle, signOut, refresh, sendPasswordReset, updatePassword
   }}>{children}</AuthContext.Provider>;
 }
 
