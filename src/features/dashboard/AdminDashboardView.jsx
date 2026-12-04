@@ -8,6 +8,7 @@ import { SidebarUtilities } from "./SidebarUtilities";
 import { OperationIcon } from "../../shared/ui/OperationIcon";
 import { LoansModule } from "../loans/LoansModule";
 import { MembersModule } from "../members/MembersModule";
+import { MembersImportedDirectory } from "../members/MembersImportedDirectory";
 import { SettingsModule } from "../settings/SettingsModule";
 import { CustomCaisseTooltip } from "./CustomCaisseTooltip";
 import { DashboardOverview } from './DashboardOverview';
@@ -29,6 +30,7 @@ const AdminDashboardView = ({
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profilePanel, setProfilePanel] = useState(null);
+  const [memberMode, setMemberMode] = useState('source');
   const [createLoanKey, setCreateLoanKey] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -290,11 +292,34 @@ const AdminDashboardView = ({
               onCreateLoan={openLoanCreator}
             />
           ) : activeTab === 'membres' ? (
-            <MembersModule
-              members={members}
-              onAddMember={onAddMember}
-              onUpdateMember={onUpdateMember}
-            />
+            <section className="space-y-3">
+              <div role="group" aria-label="Source des fiches de membres"
+                className="flex flex-wrap gap-2 bg-[#FDFBF6] border border-[#E4D3B2] rounded-xl p-2">
+                <button type="button" aria-pressed={memberMode === 'source'}
+                  onClick={() => setMemberMode('source')}
+                  className={memberMode === 'source'
+                    ? 'rounded-lg bg-[#C8973A] text-[#281908] text-xs font-bold px-4 py-2'
+                    : 'rounded-lg bg-[#F4E9D1] text-[#594323] text-xs px-4 py-2 hover:bg-[#ECD9B2]'}>
+                  Annuaire 2026 (Supabase)
+                </button>
+                <button type="button" aria-pressed={memberMode === 'demo'}
+                  onClick={() => setMemberMode('demo')}
+                  className={memberMode === 'demo'
+                    ? 'rounded-lg bg-[#C8973A] text-[#281908] text-xs font-bold px-4 py-2'
+                    : 'rounded-lg bg-[#F4E9D1] text-[#594323] text-xs px-4 py-2 hover:bg-[#ECD9B2]'}>
+                  Maquette fictive
+                </button>
+              </div>
+              {memberMode === 'source' ? (
+                <MembersImportedDirectory />
+              ) : (
+                <MembersModule
+                  members={members}
+                  onAddMember={onAddMember}
+                  onUpdateMember={onUpdateMember}
+                />
+              )}
+            </section>
           ) : activeTab === 'prets' ? (
             <LoansModule
               startCreateKey={createLoanKey}
