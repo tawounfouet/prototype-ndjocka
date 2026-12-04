@@ -35,6 +35,6 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-    test: { environment: 'node' }
+    test: { environment: 'node', exclude: ['e2e/**', 'node_modules/**'] }
   };
 });
