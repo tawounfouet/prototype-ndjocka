@@ -21,6 +21,8 @@ const AdminDashboardView = ({
   onOpenModal,
   activeTab,
   setActiveTab,
+  onSignOut,
+  authenticatedEmail,
   compact = false
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -253,7 +255,7 @@ const AdminDashboardView = ({
                 <span className="w-9 h-9 rounded-full bg-[#76521A] text-[#FCE7A2] flex items-center justify-center font-serif font-bold text-xs">AD</span>
                 <span className="hidden sm:block leading-tight text-left">
                   <span className="block text-[13px] font-bold text-[#231B11]">Administrateur</span>
-                  <span className="block text-[11px] text-[#78654A]">Compte de démonstration</span>
+                  <span className="block text-[11px] text-[#78654A] max-w-[190px] truncate" title={authenticatedEmail || ""}>{authenticatedEmail || "Compte de démonstration"}</span>
                 </span>
                 <ChevronDown className="w-4 h-4 text-[#6B5A42]" />
               </button>
@@ -267,6 +269,12 @@ const AdminDashboardView = ({
                     <button key={key} type="button" onClick={() => { setProfilePanel(key); setProfileOpen(false); }} className="block text-left w-full rounded-lg px-3 py-2 hover:bg-[#F3E7CE]">{label}</button>
                   ))}
                   <a href="?espace=membre" className="block rounded-lg px-3 py-2 hover:bg-[#F3E7CE] border-t border-[#E8D8B8]">Aperçu de l'espace membre</a>
+                  {onSignOut && (
+                    <button type="button" onClick={() => { setProfileOpen(false); void onSignOut(); }}
+                      className="block text-left w-full rounded-lg px-3 py-2 hover:bg-[#FDEBDD] text-[#8F3F25] border-t border-[#E8D8B8]">
+                      Se déconnecter
+                    </button>
+                  )}
                 </div>
               )}
             </div>
