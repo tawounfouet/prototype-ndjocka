@@ -1,0 +1,74 @@
+import { test, expect } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/e2e/loans-harness.html');
+  await expect(page.getByRole('heading', {name: 'Gestion des prêts'})).toBeVisible();
+});
+
+test('la vue réelle ne remplace jamais une table absente par les prêts fictifs', async ({page}) => {
+  await expect(page.getByRole('heading', {name: 'Module Prêts non activé'})).toBeVisible();
+  await expect(page.getByText('P-001')).toHaveCount(0);
+  await expect(page.getByText('K. Martin')).toHaveCount(0);
+  await expect(page.getByText('Lecture seule - aucune opération financière')).toBeVisible();
+});
+
+test('les 23 membres synthétiques sont consultables sans aucune présélection', async ({page}) => {
+  await page.getByRole('button', {name: 'Nouveau dossier'}).click();
+  await expect(page.getByRole('heading', {name: 'Étape 1 - Sélection du membre'})).toBeVisible();
+  await expect(page.getByText('23 résultat(s) sur 23 fiches')).toBeVisible();
+  await expect(page.getByRole('group', {name:'Sélectionner un membre'}).locator('[aria-pressed="true"]')).toHaveCount(0);
+  await expect(page.getByRole('button', {name: 'Suivant', exact:true})).toBeDisabled();
+
+  await page.getByRole('searchbox', {name: 'Rechercher un membre (nom ou référence)'}).fill('M001-26');
+  await expect(page.getByText('1 résultat(s) sur 23 fiches')).toBeVisible();
+  await page.getByRole('button', {name:/M001-26/}).click();
+  await expect(page.getByRole('button', {name: 'Suivant', exact:true})).toBeEnabled();
+});
+
+test('le parcours trois étapes calcule la projection sans écriture', async ({page}) => {
+  await page.getByRole('button', {name: 'Nouveau dossier'}).click();
+  await page.getByRole('button', {name:/M001-26/}).click();
+  await page.getByRole('button', {name:'Suivant', exact:true}).click();
+  await expect(page.getByRole('heading', {name:'Étape 2 - Détails et simulation'})).toBeVisible();
+
+  await page.getByRole('textbox', {name:'Capital envisagé (€)'}).fill('1000');
+  await page.getByRole('textbox', {name:'Taux mensuel hypothétique (%)'}).fill('5');
+  await page.getByLabel('Date envisagée').fill('2026-12-04');
+  await page.getByRole('textbox', {name:'Remboursement hypothétique (€)'}).fill('400');
+
+  await page.getByRole('button', {name:/Voir le récapitulatif/}).click();
+  await expect(page.getByRole('heading', {name:'Étape 3 - Récapitulatif indicatif'})).toBeVisible();
+  await expect(page.getByRole('row', {name:/^1 .*600,00.*400,00.*30,00/})).toBeVisible();
+  await expect(page.getByRole('button', {name:/Enregistrer un prêt réel/})).toBeDisabled();
+  await expect(page.getByText(/aucun prêt ni remboursement ne sera enregistré/i)).toBeVisible();
+});
+
+test('un montant invalide est refusé et le remboursement intégral ne génère pas d intérêt', async ({page}) => {
+  await page.getByRole('button', {name:'Nouveau dossier'}).click();
+  await page.getByRole('button', {name:/M003-26/}).click();
+  await page.getByRole('button', {name:'Suivant', exact:true}).click();
+  await page.getByRole('textbox', {name:'Capital envisagé (€)'}).fill('12foo');
+  await expect(page.getByText(/Montant invalide/)).toBeVisible();
+  await expect(page.getByRole('button', {name:/Voir le récapitulatif/})).toBeDisabled();
+  await page.getByRole('textbox', {name:'Capital envisagé (€)'}).fill('1000');
+  await page.getByLabel('Date envisagée').fill('2026-12-04');
+  await page.getByRole('textbox', {name:'Remboursement hypothétique (€)'}).fill('1000');
+  await page.getByRole('button', {name:/Voir le récapitulatif/}).click();
+  await expect(page.getByRole('row', {name:/^1 .*0,00.*1.*000,00.*0,00/})).toBeVisible();
+});
+
+test('la maquette fictive est isolée du mode connecté', async ({page}) => {
+  await page.getByRole('button', {name: 'Maquette fictive'}).click();
+  await expect(page.getByText(/Les membres M-001 et prêts P-001 sont fictifs/)).toBeVisible();
+  await page.getByRole('button', {name:/Annuaire réel - lecture seule/}).click();
+  await expect(page.getByText('K. Martin')).toHaveCount(0);
+  await expect(page.getByRole('heading', {name:'Module Prêts non activé'})).toBeVisible();
+});
+
+test('la page de préparation reste utilisable sur un petit écran', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole('button', {name:'Nouveau dossier'}).click();
+  await expect(page.getByRole('heading', {name:'Étape 1 - Sélection du membre'})).toBeVisible();
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(390);
+});
