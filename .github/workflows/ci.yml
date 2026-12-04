@@ -1,7 +1,7 @@
 name: Frontend CI
 on:
   push:
-    branches: [main]
+    branches: [main, feat/loans-vsl01-vsl03-readonly, feat/supabase-auth-shadcn]
   pull_request:
     branches: [main]
 permissions:
@@ -19,3 +19,5 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --project=chromium
