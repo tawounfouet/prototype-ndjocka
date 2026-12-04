@@ -41,3 +41,10 @@ Qualité : `npm run typecheck`, `npm run lint`, `npm test` et `npm run build`.
 ## Historique de consolidation
 
 Voir [`docs/MIGRATION.md`](docs/MIGRATION.md) pour les sources et les compromis de la refactorisation.
+## Authentification et contrôle d'accès (branche de travail)
+
+Une intégration Supabase Auth est en préparation avec une interface de connexion NDJOCKA inspirée du parcours AssoLedger et des composants shadcn/ui. Voir [`docs/26_NDJOCKA_SUPABASE_AUTH_SHADCN_INTEGRATION.md`](docs/26_NDJOCKA_SUPABASE_AUTH_SHADCN_INTEGRATION.md).
+
+**Activation non effectuée en production :** le projet Supabase doit d'abord être lié à Vercel, ses variables publiques vérifiées, sa migration de contrôle d'accès appliquée et un compte autorisé provisionné. Cette branche bloque volontairement l'accès si la configuration est absente.
+
+La session Supabase et le rôle `admin` / `member` sont distincts : une identité authentifiée ne confère aucun privilège administrateur. Les données de la maquette restent fictives et intégrées au frontend. Ne pas utiliser cette interface pour des données financières réelles tant que stockage, isolation, audits et permissions serveur ne sont pas validés.
