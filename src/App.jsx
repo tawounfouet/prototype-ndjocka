@@ -22,7 +22,7 @@ function ProtectedPrototype() {
   const isPasswordReset = parameters.has('reset-password');
   const memberPreview = parameters.get('espace') === 'membre';
 
-  if (!configured) return <AuthScreen />;
+  if (!configured) return <AuthScreen passwordReset={isPasswordReset} />;
   if (loading) return <AuthLoading />;
   if (isPasswordReset) return <AuthScreen passwordReset />;
   if (!user) return <AuthScreen />;
