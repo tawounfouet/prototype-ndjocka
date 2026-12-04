@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { resolveAccess } from './accessPolicy';
 
@@ -9,18 +9,22 @@ export function AuthProvider({ children }) {
     loading: isSupabaseConfigured, user: null, role: 'none', error: null
   });
 
+  // Ignore out-of-order network responses, especially those racing with sign-out.
+  const requestEpoch = useRef(0);
   const refresh = useCallback(async () => {
-    if (!supabase) { setState({ loading: false, user: null, role: 'none', error: null }); return; }
+    const epoch = ++requestEpoch.current;
+    const commit = (next) => { if (epoch === requestEpoch.current) setState(next); };
+    if (!supabase) { commit({ loading: false, user: null, role: 'none', error: null }); return; }
     try {
       // getUser verifies the signed-in user against Supabase Auth, unlike a bare local session.
       const { data: userData, error: userError } = await supabase.auth.getUser();
-      if (userError && !userData?.user) {
-        setState({ loading: false, user: null, role: 'none', error: null });
+      if (userError) {
+        commit({ loading: false, user: null, role: 'none', error: 'Impossible de vérifier l’identité auprès de Supabase.' });
         return;
       }
       const user = userData?.user;
       if (!user) {
-        setState({ loading: false, user: null, role: 'none', error: null });
+        commit({ loading: false, user: null, role: 'none', error: null });
         return;
       }
 
@@ -30,14 +34,14 @@ export function AuthProvider({ children }) {
         .select('user_id, role, status')
         .eq('user_id', user.id)
         .maybeSingle();
-      setState({
+      commit({
         loading: false,
         user,
         role: roleError ? 'none' : resolveAccess(user, membership),
         error: roleError ? 'Vérification des habilitations indisponible. Contactez un administrateur.' : null
       });
     } catch {
-      setState({ loading: false, user: null, role: 'none', error: 'Service d’authentification temporairement indisponible.' });
+      commit({ loading: false, user: null, role: 'none', error: 'Service d’authentification temporairement indisponible.' });
     }
   }, []);
 
@@ -48,6 +52,7 @@ export function AuthProvider({ children }) {
     void guardedRefresh();
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') {
+        requestEpoch.current += 1;
         setState({ loading: false, user: null, role: 'none', error: null });
       } else if (['SIGNED_IN', 'USER_UPDATED', 'PASSWORD_RECOVERY', 'TOKEN_REFRESHED'].includes(event)) {
         // Avoid awaiting any Supabase operation synchronously in this callback.
@@ -67,7 +72,10 @@ export function AuthProvider({ children }) {
   const signOut = useCallback(async () => {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
-    if (!error) setState({ loading: false, user: null, role: 'none', error: null });
+    if (!error) {
+      requestEpoch.current += 1;
+      setState({ loading: false, user: null, role: 'none', error: null });
+    }
     return error;
   }, []);
 
