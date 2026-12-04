@@ -6,7 +6,7 @@ import { formatEuro } from "../../shared/lib/money";
 import { NdjockaLogo } from "../../shared/ui/NdjockaLogo";
 import { SidebarUtilities } from "./SidebarUtilities";
 import { OperationIcon } from "../../shared/ui/OperationIcon";
-import { LoansModule } from "../loans/LoansModule";
+import { LoansWorkspace } from "../loans/LoansWorkspace";
 import { MembersModule } from "../members/MembersModule";
 import { MembersImportedDirectory } from "../members/MembersImportedDirectory";
 import { SettingsModule } from "../settings/SettingsModule";
@@ -321,7 +321,7 @@ const AdminDashboardView = ({
               )}
             </section>
           ) : activeTab === 'prets' ? (
-            <LoansModule
+            <LoansWorkspace
               startCreateKey={createLoanKey}
               members={members}
               onCreateLoan={onCreateLoan}

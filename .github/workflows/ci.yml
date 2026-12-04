@@ -1,14 +1,14 @@
 name: Frontend CI
 on:
   push:
-    branches: [main]
+    branches: [main, feat/loans-vsl01-vsl03-readonly, feat/supabase-auth-shadcn]
   pull_request:
     branches: [main]
 permissions:
   contents: read
 jobs:
   quality:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,3 +19,5 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:e2e -- --project=chromium --project=mobile-chromium --project=webkit
