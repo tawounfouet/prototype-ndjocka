@@ -22,7 +22,7 @@ describe('adaptateurs de lecture seule', () => {
     const items = await listAdminMembers({ from });
     expect(items).toMatchObject([{ memberRef: 'M001-26' }]);
     expect(from).toHaveBeenCalledWith('ndjocka_members');
-    expect(select.mock.calls[0][0]).toBe('member_ref,first_name,last_name,association_function');
+    expect(select).toHaveBeenCalledWith('member_ref,first_name,last_name,association_function');
     expect(limit).toHaveBeenCalledWith(500);
   });
   it('pagine les prêts uniquement depuis le backend', async () => {
@@ -34,7 +34,7 @@ describe('adaptateurs de lecture seule', () => {
     expect(result).toMatchObject({ items: [], total: 0, readOnly: true });
     expect(from).toHaveBeenCalledWith('ndjocka_loans');
     expect(range).toHaveBeenCalledWith(24, 35);
-    expect(select.mock.calls[0][1]).toEqual({ count: 'exact' });
+    expect(select).toHaveBeenCalledWith(expect.stringContaining('principal_initial'), { count: 'exact' });
   });
   it('distingue la table absente du droit insuffisant et du réseau', () => {
     expect(classifyLoanDataError({ code: 'PGRST205' }).kind).toBe('schema_missing');
