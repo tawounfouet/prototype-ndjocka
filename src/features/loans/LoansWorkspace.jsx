@@ -320,7 +320,7 @@ function RealLoanWizard({ members, loading, error, retry, onBack }) {
  * Production-safe adapter to the existing prototype:
  * Real data never mixes with the three loans from LoansModule.
  */
-export function LoansWorkspace({ members: demoMembers, onCreateLoan, onGoToDashboard, startCreateKey = 0 }) {
+export function LoansWorkspace({ members: demoMembers, onCreateLoan, onGoToDashboard, startCreateKey = 0, supabaseClient = supabase }) {
   const [mode, setMode] = useState('real');
   const [section, setSection] = useState('list');
   const [members, setMembers] = useState([]);
@@ -347,24 +347,24 @@ export function LoansWorkspace({ members: demoMembers, onCreateLoan, onGoToDashb
     let active = true;
     setMembersLoading(true);
     setMemberError(null);
-    listAdminMembers(supabase).then(
+    listAdminMembers(supabaseClient).then(
       (items) => {if (active) setMembers(items);},
       (error) => {if (active) {setMembers([]);setMemberError(classifyLoanDataError(error));}}
     ).finally(() => {if (active) setMembersLoading(false);});
     return () => {active = false;};
-  }, [mode, refreshMembers]);
+  }, [mode, refreshMembers, supabaseClient]);
 
   useEffect(() => {
     if (mode !== 'real' || section !== 'list') return;
     let active = true;
     setLoansLoading(true);
     setLoanError(null);
-    listLoanSummaries(supabase, {page, pageSize:12}).then(
+    listLoanSummaries(supabaseClient, {page, pageSize:12}).then(
       (result) => {if (active) setLoans(result);},
       (error) => {if (active) {setLoans(null); setLoanError(classifyLoanDataError(error));}}
     ).finally(() => {if (active) setLoansLoading(false);});
     return () => {active = false;};
-  }, [mode, section, page, refreshLoans]);
+  }, [mode, section, page, refreshLoans, supabaseClient]);
 
   const changeMode = (next) => {
     setMode(next);
