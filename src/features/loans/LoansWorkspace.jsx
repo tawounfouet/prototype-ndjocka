@@ -3,6 +3,7 @@ import { AlertCircle, ArrowLeft, ArrowRight, BookUser, Calculator, ChevronLeft, 
 import { supabase, isLocalRecette } from '../../lib/supabase';
 import { loanStatusLabel } from './lib/loanInsights';
 import { LoanCapitalOverview, LoanDataOrigin, LoanProjectionChart } from './components/LoanVisuals';
+import { LoanDetailView } from './components/LoanDetailView';
 import { LoanEligibilityReview, createEmptyLoanReview } from './components/LoanEligibilityReview';
 import { classifyLoanDataError, listAdminMembers, listLoanSummaries } from './api/loansRepository';
 import { buildReferenceProjection, formatCents, parseEuroCents, parsePercentBasisPoints, validIsoDate } from './domain/referenceProjection';
@@ -36,10 +37,6 @@ function ReadMessage({ kind, message, retry }) {
   );
 }
 
-function formatUnknown(value) {
-  return value == null || value === '' ? 'À confirmer' : String(value);
-}
-
 function principalLabel(loan) {
   if (loan?.principal_initial == null || !Number.isFinite(Number(loan.principal_initial))) {
     return 'À confirmer';
@@ -58,6 +55,15 @@ function RealLoanList({ members, loading, data, error, onRetry, onNew, page, onP
   const selected = items.find((loan) => loan.id === selectedLoanId) ?? null;
   const byRef = new Map(members.map((member) => [member.memberRef, member.displayName]));
   const total = data?.total ?? null;
+
+  if (selected) {
+    return <LoanDetailView
+      loan={selected}
+      members={members}
+      onBack={() => setSelectedLoanId(null)}
+      onPrepareSimulation={onNew}
+    />;
+  }
 
   return (
     <div className="space-y-4">
@@ -139,47 +145,6 @@ function RealLoanList({ members, loading, data, error, onRetry, onNew, page, onP
               </div>
             </div>
           </section>
-          {selected && (
-            <section role="region" aria-label="Détail du prêt" className={PANEL + ' border-[#D2B47C]'}>
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <div>
-                  <p className="text-xs uppercase tracking-wide text-[#916624] font-semibold">Fiche de consultation</p>
-                  <h3 className="font-serif text-xl font-bold mt-1">
-                    {selected.loan_ref || selected.source_ref || 'Prêt sans référence'}
-                  </h3>
-                </div>
-                <button type="button" className={SECONDARY} onClick={() => setSelectedLoanId(null)}>
-                  Fermer le détail
-                </button>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {[
-                  ['Bénéficiaire', (byRef.get(selected.member_ref) || 'À confirmer') + ' - ' + selected.member_ref],
-                  ['Capital initial', principalLabel(selected)],
-                  ['Statut source', loanStatusLabel(selected.status)],
-                  ["Date d'octroi", formatUnknown(selected.granted_on)],
-                  ['Date de décaissement', formatUnknown(selected.disbursed_on)],
-                  ['Échéance', formatUnknown(selected.due_on)],
-                  ['Origine', formatUnknown(selected.source_kind)],
-                  ['Taux mensuel', 'Non certifié - consulter le dossier source']
-                ].map(([label, value]) => (
-                  <div key={label} className="rounded-xl bg-[#F7ECD8] border border-[#E6D4B2] p-3">
-                    <p className="text-xs text-[#806B4C]">{label}</p>
-                    <p className="text-sm font-semibold text-[#322513] mt-1">{value}</p>
-                  </div>
-                ))}
-              </div>
-              {selected.source_ref === 'P002-26' && (
-                <p className="text-sm font-semibold text-[#974923] mt-3">
-                  HIST-001 : écart de 0,13 € à rapprocher. Solde non certifié.
-                </p>
-              )}
-              <p className="text-xs text-[#755F40] mt-4">
-                Aucun calcul de capital restant dû ni d'intérêts encaissés : les événements financiers
-                et les règles contractuelles n'ont pas été certifiés. Cette fiche n'autorise aucune écriture.
-              </p>
-            </section>
-          )}
         </>
       )}
     </div>
