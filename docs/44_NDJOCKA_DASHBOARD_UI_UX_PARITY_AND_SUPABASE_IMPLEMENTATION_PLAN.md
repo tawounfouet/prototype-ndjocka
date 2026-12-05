@@ -3,7 +3,7 @@
 **Projet :** Les Amis du NDJOCKA  
 **Date :** 2026-12-05  
 **Type :** Spécification d'implémentation P0 / P1, plan de refactorisation et critères de recette  
-**Statut :** READY FOR IMPLEMENTATION - DOCUMENT SEUL, AUCUNE MODIFICATION APPLICATIVE DANS CE LOT  
+**Statut :** IMPLÉMENTATION P0 / P1 DANS LA PR #11 - VALIDATION CI ET PREVIEW EN COURS  
 **Dépôt :** tawounfouet/prototype-ndjocka  
 **Branche cible :** feat/ndjocka-hosted-recette-members-loans  
 **PR existante :** #11, ouverte en brouillon au moment du cadrage  

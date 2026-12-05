@@ -28,7 +28,6 @@ test('UX-02 - la même structure responsive sert la maquette locale et Excel',as
   const local=page.locator('[data-dashboard-design="ndjocka-legacy"]');
   await expect(local).toHaveAttribute('data-dashboard-source','local');
   const legacyGrid=await page.locator('[aria-label="Huit indicateurs"]').getAttribute('class');
-  const panelGrid=await page.locator('[aria-label="Huit indicateurs"] + section').count();
   await page.goto(base+'?source=hosted');
   await expect(page.locator('[aria-label="Huit indicateurs"]')).toHaveAttribute('class',legacyGrid!);
   await expect(page.getByText('Données de démonstration')).toHaveCount(0);
