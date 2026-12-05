@@ -148,3 +148,25 @@ La Preview n'a **pas** été déployée par ce rapport. L'offre Vercel peut enco
 **NO-GO :** écriture de prêt, import historique, approbation financière, consultation membre personnelle, déploiement en production.
 
 **Cette livraison est une première vertical slice opérationnelle en lecture seule et testable localement, pas un module financier de production fonctionnant à 100 %.**
+
+## 8. Addendum 05/12/2026 - Qualification métier et recette isolée
+
+**PR #8 fusionnée dans la branche Auth, commit de squash `a9776325f6a60a41387c6fb90ba872f2ee3202d0`.** La PR #5 demeure ouverte en brouillon et `main` n'a pas été modifiée par cette intégration.
+
+Nouveaux éléments :
+- `LoanEligibilityReview.jsx` : cinq renseignements déclaratifs relatifs à l'ancienneté, la tontine déjà perçue, la garantie, la capacité et la version du règlement. **Aucune décision d'éligibilité ni pièce enregistrée**.
+- `LoansWorkspace.jsx` : synthèse financière compacte, qualification visible dans le récapitulatif et remise à zéro des renseignements en cas de changement de bénéficiaire.
+- `SidebarUtilities.jsx` : correction de la mention générale « Mode démonstration » alors que l'annuaire est réel.
+- `docs/34_NDJOCKA_LOANS_ELIGIBILITY_GUARANTEE_QUALIFICATION_AND_RECETTE_GATE.md` : matrice des règles et preuves et arbitrage LOAN-DEC-06/07/08/11/15.
+- `supabase/recette/` et `scripts/recette-loans-local.sh` : banc PostgreSQL 17 éphémère, membres/prêts fictifs, copie test uniquement du schéma protégé, contrôles RLS.
+
+**Preuves de recette pour la branche source de la PR #8 :**
+- [CI du commit c4774133](https://github.com/tawounfouet/prototype-ndjocka/actions/runs/47492045130) : 28 tests Vitest, 27 scénarios E2E Chromium/Chromium mobile/WebKit, build et lint verts, recette PostgreSQL verte.
+- [CI finale de la PR #8](https://github.com/tawounfouet/prototype-ndjocka/actions/runs/47492117972) : typage, lint, unitaires, build, E2E multi-navigateurs et recette PostgreSQL tous verts avant fusion.
+- PostgreSQL local n'est **pas** un remplacement d'une recette Supabase Auth/PostgREST avec JWT et stockage de preuves.
+
+**Gates toujours NO-GO :** activation des tables financières réelles, approbation automatique, décaissement, remboursement persistant, rattachement personnel Auth/membre, reprise des 43 prêts/39 remboursements et production. L'écart HIST-001 de 0,13 EUR reste à instruire, et les 16 décisions LOAN-DEC restent `PENDING`.
+
+La base réelle Supabase contient toujours 23 membres et **aucune des tables financières visées par cette itération** au moment du contrôle de clôture.
+
+**Statut de l'itération :** GO pour la préparation déclarative et la recette PostgreSQL fictive, NO-GO pour les prêts réels.
