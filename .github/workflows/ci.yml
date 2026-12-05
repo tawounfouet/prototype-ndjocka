@@ -28,8 +28,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate loan schema and RLS in disposable PostgreSQL
         run: bash scripts/recette-loans-local.sh
-      - name: Validate isolated hosted schema + synthetic RLS
-        run: bash scripts/recette-hosted-local.sh
+      - name: Validate additive same-database recipe and RLS
+        run: bash scripts/recette-shared-local.sh
 
   historical-dry-run:
     runs-on: ubuntu-24.04
