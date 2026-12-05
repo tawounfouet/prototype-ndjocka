@@ -74,10 +74,12 @@ test('les montants persistés sont visualisés sans calcul de solde inventé', a
   await expect(page.getByText('1 500,00 €')).toBeVisible();
   await expect(page.getByText('TEST-LOAN-001').first()).toBeVisible();
   const detailButton = page.getByRole('button', {name:'Détail'}).first();
+  await expect(detailButton).toHaveAttribute('aria-expanded', 'false');
   await detailButton.click();
-  await expect(detailButton).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByRole('region', {name:'Détail du prêt'})).toBeVisible();
-  await expect(page.getByText(/Aucun calcul de capital restant dû/)).toBeVisible();
+  const detail = page.getByRole('region', {name:'Détail du prêt'});
+  await expect(detail).toBeVisible();
+  await expect(detail.getByText(/Aucun calcul de capital restant dû/)).toBeVisible();
+  await expect(detail.getByRole('heading', {name:'Détail du prêt TEST-LOAN-001'})).toBeVisible();
 });
 
 test('le graphique de simulation est indicatif et tout enregistrement réel reste désactivé', async ({page}) => {
@@ -158,4 +160,84 @@ test('changer de bénéficiaire efface les preuves déclaratives et montants pr�
   await expect(page.getByRole('combobox', {name:'Tontine déjà perçue'})).toHaveValue('unknown');
   await expect(page.getByText(/0 \/ 5 point/)).toBeVisible();
   await expect(page.getByRole('button', {name:/Voir le récapitulatif/})).toBeDisabled();
+});
+
+
+test('P1.1 - fiche dédiée avec cartes source, dates et échéancier non disponible', async ({page}) => {
+  await page.goto('/e2e/loans-harness.html?fixture=loans');
+  await page.getByRole('button', {name:'Détail'}).first().click();
+  const detail = page.getByRole('region', {name:'Détail du prêt'});
+  await expect(detail.getByRole('heading', {name:'Détail du prêt TEST-LOAN-001'})).toBeVisible();
+  await expect(detail.getByText('M001-26')).toBeVisible();
+  await expect(detail.getByText('1 000,00 €')).toBeVisible();
+  await expect(detail.getByRole('region', {name:'Échéancier contractuel'})).toBeVisible();
+  await expect(detail.getByRole('region', {name:'Traçabilité des données'})).toBeVisible();
+  await expect(detail.getByText(/aucun échéancier ni graphique réel n'est déduit/i)).toBeVisible();
+  await expect(detail.getByText(/Aucun calcul de capital restant dû/)).toBeVisible();
+  await expect(detail.getByText('5 %', {exact:true})).toHaveCount(0);
+});
+
+test('P1.1 - seul le taux fourni par Supabase est affiché et non certifié', async ({page}) => {
+  await page.goto('/e2e/loans-harness.html?fixture=loans-rate');
+  await page.getByRole('button', {name:'Détail'}).first().click();
+  const detail = page.getByRole('region', {name:'Détail du prêt'});
+  await expect(detail.getByText('5 %', {exact:true})).toBeVisible();
+  await expect(detail.getByText('SOURCE NON CERTIFIÉE').first()).toBeVisible();
+  await expect(detail.getByRole('region', {name:'Échéancier contractuel'})).toBeVisible();
+  await expect(detail.getByRole('heading', {name:'Cumul des intérêts hypothétiques'})).toHaveCount(0);
+});
+
+test('P1.1 - statut soldé ne produit pas de solde et nom absent non substitué', async ({page}) => {
+  await page.goto('/e2e/loans-harness.html?fixture=loans-settled');
+  await page.getByRole('button', {name:'Détail'}).first().click();
+  const detail = page.getByRole('region', {name:'Détail du prêt'});
+  await expect(detail.getByText('settled', {exact:true})).toBeVisible();
+  await expect(detail.getByText(/Non disponible - données ou règles non certifiées/).first()).toBeVisible();
+  await detail.getByRole('button', {name:'Retour à la liste'}).click();
+  await page.goto('/e2e/loans-harness.html?fixture=loans-orphan');
+  await page.getByRole('button', {name:'Détail'}).first().click();
+  const unknown = page.getByRole('region', {name:'Détail du prêt'});
+  await expect(unknown.getByText('UNLISTED-26')).toBeVisible();
+  await expect(unknown.getByText('À confirmer').first()).toBeVisible();
+});
+
+test('P1.1 - date technique et dates métier restent séparées', async ({page}) => {
+  await page.goto('/e2e/loans-harness.html?fixture=loans-dates');
+  await page.getByRole('button', {name:'Détail'}).first().click();
+  const detail = page.getByRole('region', {name:'Détail du prêt'});
+  await expect(detail.getByText('2026-12-01')).toBeVisible();
+  await expect(detail.getByText('2026-12-03')).toBeVisible();
+  await expect(detail.getByText('2027-01-03')).toBeVisible();
+  await expect(detail.getByText('2026-11-30T09:00:00Z')).toBeVisible();
+});
+
+test('P1.1 - un capital source invalide n est pas converti en montant inventé', async ({page}) => {
+  await page.goto('/e2e/loans-harness.html?fixture=loans-invalid');
+  await page.getByRole('button', {name:'Détail'}).first().click();
+  const detail = page.getByRole('region', {name:'Détail du prêt'});
+  await expect(detail.getByText('À confirmer').first()).toBeVisible();
+  await expect(detail.getByText('1 000,00 €')).toHaveCount(0);
+  await expect(detail.getByText('Non disponible', {exact:true})).toBeVisible();
+});
+
+test('P1.1 - retour liste et simulation indépendante sans bénéficiaire présélectionné', async ({page}) => {
+  await page.goto('/e2e/loans-harness.html?fixture=loans');
+  await page.getByRole('button', {name:'Détail'}).first().click();
+  await page.getByRole('button', {name:'Retour à la liste'}).click();
+  await expect(page.getByRole('heading', {name:'Liste des prêts'})).toBeVisible();
+  await page.getByRole('button', {name:'Détail'}).first().click();
+  await page.getByRole('button', {name:'Préparer une simulation indépendante'}).click();
+  await expect(page.getByRole('heading', {name:'Étape 1 - Sélection du membre'})).toBeVisible();
+  await expect(page.getByRole('group', {name:'Sélectionner un membre'})
+    .locator('[aria-pressed="true"]')).toHaveCount(0);
+  await expect(page.getByRole('button', {name:'Enregistrer un prêt réel - indisponible'})).toHaveCount(0);
+});
+
+test('P1.1 - détail consultable sans débordement à 390 pixels', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/e2e/loans-harness.html?fixture=loans');
+  await page.getByRole('button', {name:'Détail'}).first().click();
+  await expect(page.getByRole('region', {name:'Détail du prêt'})).toBeVisible();
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(390);
 });
