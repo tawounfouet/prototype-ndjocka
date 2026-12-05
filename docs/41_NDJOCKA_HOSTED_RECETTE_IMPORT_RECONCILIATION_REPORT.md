@@ -37,8 +37,8 @@ Aucun de ces montants n'a été publié dans les nouvelles tables.
 
 ## Gates
 
-CI SQL : à confirmer sur le dernier commit.
-Supabase live additif : à appliquer puis vérifier après CI.
-RLS/JWT en ligne : à tester.
-Vercel Preview SSO : à vérifier.
+CI SQL : SUCCESS sur le commit c4610cb.
+Supabase live additif : APPLIQUÉ et vérifié (23/8/9 inchangés, 3/2 fictifs).
+RLS SQL par rôles : VALIDÉ, tests REST/JWT navigateur encore à exécuter.
+Vercel Preview SSO : configuration vérifiée, nouveau build bloqué par quota Free.
 Production et mutations financières : NO-GO.

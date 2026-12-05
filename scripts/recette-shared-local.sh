@@ -32,6 +32,7 @@ psql_file supabase/migrations/20261204_001_ndjocka_auth_access.sql
 psql_file supabase/migrations/20261204210526_ndjocka_members_source_2026.sql
 psql_file supabase/recette/shared/05_ci_seed_existing_state.sql
 psql_file supabase/recette/shared/10_additive_readonly_recette.sql
+psql_file supabase/recette/shared/15_loans_member_ref_index.sql
 psql_file supabase/recette/shared/20_verify_readonly_recette.sql
 psql_file supabase/recette/shared/30_ci_roles.sql
 echo "PASS: same-DB additive schema, original 23/8 untouched, test 3/2 RLS"
