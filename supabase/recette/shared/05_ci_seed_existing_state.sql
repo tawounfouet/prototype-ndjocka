@@ -10,6 +10,10 @@ FROM generate_series(1,23) n;
 INSERT INTO auth.users(id)
 SELECT ('00000000-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid
 FROM generate_series(1,9) n;
+INSERT INTO auth.users(id) VALUES
+ ('11111111-1111-4111-8111-111111111111'),
+ ('22222222-2222-4222-8222-222222222222'),
+ ('33333333-3333-4333-8333-333333333333');
 INSERT INTO public.ndjocka_access(user_id,role,status)
 SELECT ('00000000-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid,
  CASE WHEN n IN (1,3) THEN 'admin' ELSE 'member' END,
