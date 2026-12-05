@@ -49,11 +49,11 @@ export function SidebarUtilities({ onCreateLoan, onRecordContribution }) {
         <div className="flex items-center gap-2">
           <span className="h-1.5 w-1.5 rounded-full bg-[#DDBB72]" aria-hidden="true" />
           <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#E1C17C]">
-            Mode démonstration
+            Prototype hybride
           </span>
         </div>
         <p className="mt-1 text-[10px] leading-relaxed text-[#AFA087]">
-          Données fictives, aucune sauvegarde.
+          Annuaire réel protégé. Prêts en consultation et simulation sans sauvegarde.
         </p>
       </div>
     </div>

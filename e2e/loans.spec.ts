@@ -72,3 +72,64 @@ test('la page de préparation reste utilisable sur un petit écran', async ({pag
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(390);
 });
+
+
+test('la qualification déclarative reste non approuvée et ne persiste pas', async ({page}) => {
+  await page.getByRole('button', {name:'Nouveau dossier'}).click();
+  await page.getByRole('button', {name:/M001-26/}).click();
+  await page.getByRole('button', {name:'Suivant', exact:true}).click();
+  const qualification = page.getByRole('region', {name:'Qualification métier non validée'});
+  await expect(qualification).toBeVisible();
+  await expect(qualification.getByText(/0 \/ 5 point/)).toBeVisible();
+  await qualification.getByRole('combobox', {name:'Tontine déjà perçue'}).selectOption('yes');
+  await qualification.getByRole('combobox', {name:'Ancienneté et adhésion effective'}).selectOption('declared');
+  await expect(qualification.getByText(/2 \/ 5 point/)).toBeVisible();
+
+  await page.getByRole('textbox', {name:'Capital envisagé (€)'}).fill('1000');
+  await page.getByLabel('Date envisagée').fill('2026-12-05');
+  await page.getByRole('textbox', {name:'Remboursement hypothétique (€)'}).fill('400');
+  await page.getByRole('button', {name:/Voir le récapitulatif/}).click();
+
+  const summary = page.getByRole('region', {name:'Synthèse financière indicative'});
+  await expect(summary).toBeVisible();
+  await expect(summary.getByText('600,00 €')).toBeVisible();
+  await expect(summary.getByText('360,00 €')).toBeVisible();
+  await expect(page.getByText('Déjà perçue (déclaration)')).toBeVisible();
+  await expect(page.getByRole('button', {name:/Enregistrer un prêt réel/})).toBeDisabled();
+
+  await page.getByRole('button', {name:'Retour à la liste'}).click();
+  await page.getByRole('button', {name:'Nouveau dossier'}).click();
+  await page.getByRole('button', {name:/M001-26/}).click();
+  await page.getByRole('button', {name:'Suivant', exact:true}).click();
+  await expect(page.getByText(/0 \/ 5 point/)).toBeVisible();
+});
+
+test('la synthèse compacte reste lisible sur mobile sans permettre de mutation', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole('button', {name:'Nouveau dossier'}).click();
+  await page.getByRole('button', {name:/M002-26/}).click();
+  await page.getByRole('button', {name:'Suivant', exact:true}).click();
+  await page.getByRole('textbox', {name:'Capital envisagé (€)'}).fill('1000');
+  await page.getByLabel('Date envisagée').fill('2026-12-05');
+  await page.getByRole('button', {name:/Voir le récapitulatif/}).click();
+  await expect(page.getByRole('region',{name:'Synthèse financière indicative'})).toBeVisible();
+  await expect(page.getByRole('button',{name:/Enregistrer un prêt réel/})).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+
+test('changer de bénéficiaire efface les preuves déclaratives et montants précédents', async ({page}) => {
+  await page.getByRole('button', {name:'Nouveau dossier'}).click();
+  await page.getByRole('button', {name:/M001-26/}).click();
+  await page.getByRole('button', {name:'Suivant', exact:true}).click();
+  await page.getByRole('textbox', {name:'Capital envisagé (€)'}).fill('1000');
+  await page.getByRole('combobox', {name:'Tontine déjà perçue'}).selectOption('yes');
+  await page.getByRole('button', {name:'Précédent', exact:true}).click();
+  await page.getByRole('button', {name:/M002-26/}).click();
+  await page.getByRole('button', {name:'Suivant', exact:true}).click();
+
+  await expect(page.getByRole('textbox', {name:'Capital envisagé (€)'})).toHaveValue('');
+  await expect(page.getByRole('combobox', {name:'Tontine déjà perçue'})).toHaveValue('unknown');
+  await expect(page.getByText(/0 \/ 5 point/)).toBeVisible();
+  await expect(page.getByRole('button', {name:/Voir le récapitulatif/})).toBeDisabled();
+});

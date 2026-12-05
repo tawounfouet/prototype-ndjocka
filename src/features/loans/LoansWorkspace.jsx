@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ArrowLeft, ArrowRight, BookUser, Calculator, ChevronLeft, ChevronRight, Coins, Database, Eye, LockKeyhole, Plus, RefreshCcw, Search, ShieldCheck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { LoansModule } from './LoansModule';
+import { LoanEligibilityReview, createEmptyLoanReview } from './components/LoanEligibilityReview';
 import { classifyLoanDataError, listAdminMembers, listLoanSummaries } from './api/loansRepository';
 import { buildReferenceProjection, formatCents, parseEuroCents, parsePercentBasisPoints, validIsoDate } from './domain/referenceProjection';
 
@@ -143,6 +144,18 @@ function RealLoanWizard({ members, loading, error, retry, onBack }) {
   const [horizon, setHorizon] = useState(12);
   const [repaymentAmount, setRepaymentAmount] = useState('');
   const [repaymentMonth, setRepaymentMonth] = useState(1);
+  const [review, setReview] = useState(createEmptyLoanReview);
+  const selectMemberForDraft = (nextMemberRef) => {
+    if (memberRef === nextMemberRef) return;
+    setMemberRef(nextMemberRef);
+    setReview(createEmptyLoanReview());
+    setAmount('');
+    setRate('5');
+    setDate('');
+    setHorizon(12);
+    setRepaymentAmount('');
+    setRepaymentMonth(1);
+  };
   const member = members.find((m) => m.memberRef === memberRef) || null;
   const candidates = useMemo(() => {
     const query = search.trim().toLocaleLowerCase('fr-FR');
@@ -165,7 +178,7 @@ function RealLoanWizard({ members, loading, error, retry, onBack }) {
       simulationError = error instanceof Error ? error.message : 'Simulation invalide';
     }
   }
-  const formValid = principalCents !== null && principalCents > 0 &&
+  const formValid = Boolean(member) && principalCents !== null && principalCents > 0 &&
     rateBps !== null && validIsoDate(date) && paymentCents !== null &&
     !simulationError && simulation !== null;
   return (
@@ -206,7 +219,7 @@ function RealLoanWizard({ members, loading, error, retry, onBack }) {
             {candidates.map((candidate) => (
               <button type="button" key={candidate.memberRef}
                 aria-pressed={candidate.memberRef === memberRef}
-                onClick={() => setMemberRef(candidate.memberRef)}
+                onClick={() => selectMemberForDraft(candidate.memberRef)}
                 className={'rounded-xl border px-4 py-3 text-left hover:bg-[#F4E6C7] focus-visible:ring-2 focus-visible:ring-[#C3933C] ' +
                   (candidate.memberRef === memberRef ? 'border-[#B8862C] bg-[#F4DFAD]' : 'border-[#E6D7BC] bg-[#FAF6EE]')}>
                 <span className="block text-sm font-bold">{candidate.displayName}</span>
@@ -255,6 +268,10 @@ function RealLoanWizard({ members, loading, error, retry, onBack }) {
           Le taux de 5 % et l'arrondi au centime reproduisent une hypothèse du classeur, non une règle contractuelle approuvée.
           Les 12 mois désignent uniquement l'horizon d'affichage.
         </p>
+        <div className="mt-5">
+          <LoanEligibilityReview review={review}
+            onChange={(key, value) => setReview((previous) => ({...previous, [key]: value}))}/>
+        </div>
         {simulationError && <p role="alert" className="mt-3 text-sm text-[#A23522]">{simulationError}</p>}
         {(principalCents === null && amount.trim() !== '') && <p role="alert" className="mt-2 text-xs text-[#A23522]">Montant invalide : utilisez au maximum deux décimales.</p>}
         <div className="mt-5 flex flex-wrap justify-between gap-2">
@@ -276,6 +293,26 @@ function RealLoanWizard({ members, loading, error, retry, onBack }) {
           ))}
         </div>
         {simulation && <>
+          <section aria-label="Synthèse financière indicative"
+            className="mt-5 rounded-2xl bg-[#F3E2C3] border border-[#DFC28A] p-4 sm:p-5">
+            <h4 className="font-serif font-bold text-[#3A2915]">Synthèse financière indicative</h4>
+            <p className="text-xs text-[#7C6037] mt-1">
+              Projection de capital et d'intérêts calculés - aucun encaissement réel.
+            </p>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+              {[
+                ['Capital initial',formatCents(principalCents)],
+                ['Principal remboursé (simulation)',formatCents(simulation.reduce((sum, row) => sum + row.principalRepaidCents, 0))],
+                ['Capital restant en fin d’horizon',formatCents(simulation[simulation.length - 1].principalAfterCents)],
+                ['Intérêts théoriques cumulés',formatCents(simulation[simulation.length - 1].accumulatedInterestCents)]
+              ].map(([label, amount]) => (
+                <div key={label} className="rounded-xl border border-[#E6D0A7] bg-[#FFFBF4] p-3">
+                  <p className="text-xs text-[#7A6040]">{label}</p>
+                  <p className="text-base sm:text-lg font-bold tabular-nums text-[#3B2911] mt-1">{amount}</p>
+                </div>
+              ))}
+            </div>
+          </section>
           <div className="mt-5 flex items-center gap-2">
             <Calculator className="w-4 h-4 text-[#A77A2D]"/>
             <h4 className="font-bold text-sm">Projection comparative non contractuelle</h4>
@@ -300,6 +337,7 @@ function RealLoanWizard({ members, loading, error, retry, onBack }) {
             {formatCents(simulation[simulation.length - 1].accumulatedInterestCents)}
           </div>
         </>}
+        <div className="mt-5"><LoanEligibilityReview review={review} compact/></div>
         <div className="rounded-xl bg-[#FFF1D8] border border-[#E4CB96] p-4 mt-5 flex gap-3">
           <LockKeyhole className="w-5 h-5 text-[#8F6120] shrink-0"/>
           <p className="text-sm text-[#785423]">
