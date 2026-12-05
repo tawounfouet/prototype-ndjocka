@@ -105,10 +105,10 @@ def inspect(path, expected_sha=None):
         sheet = book[SOURCE_SHEET]
         problems = []
         loans = {}
-        repayment_rows = []
         loan_status = Counter()
-        for row_number in LOAN_ROWS:
-            row = [sheet.cell(row_number, col).value for col in range(1, 12)]
+        for row_number, row in zip(LOAN_ROWS, sheet.iter_rows(min_row=8, max_row=207,
+                                                        min_col=1, max_col=11, values_only=True)):
+            row = list(row)
             ident = str(row[0]).strip() if row[0] is not None else ""
             if not LOAN_PATTERN.fullmatch(ident):
                 if ident or any(row[i] not in (None, "") for i in (1, 2, 3)):
@@ -152,8 +152,9 @@ def inspect(path, expected_sha=None):
 
         repayments = {}
         paid_by_loan = defaultdict(int)
-        for row_number in REPAYMENT_ROWS:
-            row = [sheet.cell(row_number, col).value for col in range(1, 6)]
+        for row_number, row in zip(REPAYMENT_ROWS, sheet.iter_rows(min_row=215, max_row=514,
+                                                             min_col=1, max_col=5, values_only=True)):
+            row = list(row)
             ident = str(row[0]).strip() if row[0] is not None else ""
             if not REPAYMENT_PATTERN.fullmatch(ident):
                 if ident or any(row[i] not in (None, "") for i in (1, 2, 3, 4)):
@@ -188,7 +189,6 @@ def inspect(path, expected_sha=None):
             repayments[ident] = {"loan_ref": loan_ref, "amount": amount}
             if loan_ref in loans and amount is not None:
                 paid_by_loan[loan_ref] += amount
-            repayment_rows.append(row_number)
 
         initial_total = sum(v["initial"] or 0 for v in loans.values())
         paid_total = sum(v["amount"] or 0 for v in repayments.values())
