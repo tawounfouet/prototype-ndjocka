@@ -115,7 +115,7 @@ function RealLoanList({ members, loading, data, error, onRetry, onNew, page, onP
                   </div>
                   <button type="button" className={SECONDARY}
                     aria-expanded={selectedLoanId === loan.id}
-                    onClick={() => setSelectedLoanId((previous) => previous === loan.id ? null : loan.id)}>
+                    onClick={() => setSelectedLoanId(loan.id)}>
                     <Eye className="w-4 h-4 inline mr-1"/> Détail
                   </button>
                 </div>
