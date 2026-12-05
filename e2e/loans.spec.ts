@@ -241,3 +241,21 @@ test('P1.1 - détail consultable sans débordement à 390 pixels', async ({page}
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(390);
 });
+
+
+test('P2 - la recette hébergée indique explicitement les prêts fictifs et conserve la lecture seule', async ({page}) => {
+  await page.goto('/e2e/loans-harness.html?fixture=loans-hosted');
+  await expect(page.getByText('RECETTE HÉBERGÉE - DONNÉES FICTIVES')).toBeVisible();
+  await expect(page.getByText(/Les prêts TEST-LOAN sont synthétiques/)).toBeVisible();
+  await expect(page.getByRole('button', {name:'Détail'})).toHaveCount(2);
+  await page.getByRole('button', {name:'Détail'}).first().click();
+  await expect(page.getByRole('region', {name:'Détail du prêt'})).toBeVisible();
+  await expect(page.getByText(/Aucun calcul de capital restant dû/)).toBeVisible();
+  await expect(page.getByRole('button', {name:'Enregistrer un prêt réel - indisponible'})).toHaveCount(0);
+});
+
+test('P2 - une fixture sans marqueur vérifié ne peut pas usurper la recette hébergée', async ({page}) => {
+  await page.goto('/e2e/loans-harness.html?fixture=loans');
+  await expect(page.getByText('RECETTE HÉBERGÉE - DONNÉES FICTIVES')).toHaveCount(0);
+  await expect(page.getByText('Données Supabase - lecture seule')).toBeVisible();
+});
