@@ -226,12 +226,12 @@ const AdminDashboardView = ({
                 aria-label="Notifications"
               >
                 <Bell className="w-5 h-5" />
-                <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-[#DC2626] ring-2 ring-[#FAF5EB]" />
+                {isLocalRecette && <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-[#DC2626] ring-2 ring-[#FAF5EB]" />}
               </button>
               {notifOpen && (
                 <div className="absolute right-0 mt-2 w-72 bg-[#FFFDF8] border border-[#DFC99D] rounded-xl shadow-xl p-3 z-30">
                   <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#EFE3CB]">
-                    <span className="text-xs font-bold text-[#241B10]">Notifications (2)</span>
+                    <span className="text-xs font-bold text-[#241B10]">{isLocalRecette ? 'Notifications (2) - fictives' : 'Notifications'}</span>
                     <button
                       onClick={() => setNotifOpen(false)}
                       className="text-[#8C7756] hover:text-[#241B10]"
@@ -239,7 +239,7 @@ const AdminDashboardView = ({
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <div className="space-y-2 text-xs">
+                  {!isLocalRecette ? <p className="p-2 text-xs text-[#6F5C41]">Aucune notification métier vérifiée.</p> : <div className="space-y-2 text-xs">
                     <div className="p-2 rounded-lg bg-[#FAF3E3]">
                       <p className="font-semibold text-[#2B2012]">Nouveau prêt validé</p>
                       <p className="text-[#6F5C41]">K. Martin - 1 000 € • 26 nov. 2026</p>
@@ -248,7 +248,7 @@ const AdminDashboardView = ({
                       <p className="font-semibold text-[#991B1B]">Retard à régulariser</p>
                       <p className="text-[#7F1D1D]">C. Mvogo - Sanction 10 €</p>
                     </div>
-                  </div>
+                  </div>}
                 </div>
               )}
             </div>
@@ -260,7 +260,7 @@ const AdminDashboardView = ({
                 <span className="w-9 h-9 rounded-full bg-[#76521A] text-[#FCE7A2] flex items-center justify-center font-serif font-bold text-xs">AD</span>
                 <span className="hidden sm:block leading-tight text-left">
                   <span className="block text-[13px] font-bold text-[#231B11]">Administrateur</span>
-                  <span className="block text-[11px] text-[#78654A] max-w-[190px] truncate" title={authenticatedEmail || ""}>{authenticatedEmail || "Compte de démonstration"}</span>
+                  <span className="block text-[11px] text-[#78654A] max-w-[190px] truncate" title={authenticatedEmail || ""}>{authenticatedEmail || (isLocalRecette ? "Compte de démonstration" : "Compte authentifié")}</span>
                 </span>
                 <ChevronDown className="w-4 h-4 text-[#6B5A42]" />
               </button>
@@ -273,7 +273,7 @@ const AdminDashboardView = ({
                   ].map(([label, key]) => (
                     <button key={key} type="button" onClick={() => { setProfilePanel(key); setProfileOpen(false); }} className="block text-left w-full rounded-lg px-3 py-2 hover:bg-[#F3E7CE]">{label}</button>
                   ))}
-                  <a href="?espace=membre" className="block rounded-lg px-3 py-2 hover:bg-[#F3E7CE] border-t border-[#E8D8B8]">Aperçu de l'espace membre</a>
+                  {isLocalRecette && <a href="?espace=membre" className="block rounded-lg px-3 py-2 hover:bg-[#F3E7CE] border-t border-[#E8D8B8]">Aperçu de l'espace membre</a>}
                   {onSignOut && (
                     <button type="button" onClick={() => { setProfileOpen(false); void onSignOut(); }}
                       className="block text-left w-full rounded-lg px-3 py-2 hover:bg-[#FDEBDD] text-[#8F3F25] border-t border-[#E8D8B8]">
@@ -420,9 +420,9 @@ const AdminDashboardView = ({
           {profilePanel && (
             <div role="dialog" aria-modal="true" aria-label="Information du profil" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4">
               <div className="bg-[#FFFDF8] text-[#2A1E10] border border-[#D4A441] rounded-2xl shadow-2xl max-w-md w-full p-5 space-y-3">
-                <div className="flex justify-between gap-3 items-center"><h2 className="font-serif font-bold text-lg">{profilePanel === 'profil' ? 'Profil de démonstration' : profilePanel === 'reglement' ? 'Règlement intérieur' : 'Messagerie'}</h2><button type="button" onClick={() => setProfilePanel(null)} aria-label="Fermer" className="p-2 rounded-lg hover:bg-[#F3E7CE]"><X className="w-4 h-4"/></button></div>
-                <p className="text-sm text-[#615037]">{profilePanel === 'profil' ? 'Aucun utilisateur réel n’est connecté. Photo et informations personnelles à activer après définition des rôles et authentification.' : profilePanel === 'reglement' ? 'Document officiel à fournir et à versionner par le commanditaire. Aucun règlement n’a été inventé.' : 'La diffusion générale ou ciblée nécessite une authentification, des permissions et un backend. Aucun message ne peut être envoyé depuis ce prototype.'}</p>
-                <p className="text-xs text-[#8A6C3D]">Prototype uniquement - décisions DEC-014 à DEC-016 en attente.</p>
+                <div className="flex justify-between gap-3 items-center"><h2 className="font-serif font-bold text-lg">{profilePanel === 'profil' ? (isLocalRecette ? 'Profil de démonstration' : 'Profil administrateur') : profilePanel === 'reglement' ? 'Règlement intérieur' : 'Messagerie'}</h2><button type="button" onClick={() => setProfilePanel(null)} aria-label="Fermer" className="p-2 rounded-lg hover:bg-[#F3E7CE]"><X className="w-4 h-4"/></button></div>
+                <p className="text-sm text-[#615037]">{profilePanel === 'profil' ? (isLocalRecette ? 'Aucun utilisateur réel n’est connecté. Photo et informations personnelles à activer après définition des rôles et authentification.' : 'Session NDJOCKA authentifiée. Identifiant : ' + (authenticatedEmail || 'non renseigné') + '. Les informations complémentaires du profil restent à confirmer.') : profilePanel === 'reglement' ? 'Document officiel à fournir et à versionner par le commanditaire. Aucun règlement n’a été inventé.' : 'La diffusion générale ou ciblée nécessite une authentification, des permissions et un backend. Aucun message ne peut être envoyé depuis ce prototype.'}</p>
+                <p className="text-xs text-[#8A6C3D]">{isLocalRecette ? 'Prototype uniquement - décisions DEC-014 à DEC-016 en attente.' : 'Données Excel 2026 en consultation, fonctionnalités d’écriture non activées.'}</p>
               </div>
             </div>
           )}
