@@ -67,7 +67,7 @@ export async function listLoanSummaries(client, { page = 0, pageSize = 12 } = {}
   const { data, error, count } = await client
     .from('ndjocka_historical_loans')
     .select(LOAN_COLUMNS, { count: 'exact' })
-    .order('created_at', { ascending: false })
+    .order('loan_ref', { ascending: true })
     .range(from, from + pageSize - 1);
   if (error) throw error;
   return { items: data ?? [], total: count ?? null, page, pageSize, readOnly: true };
