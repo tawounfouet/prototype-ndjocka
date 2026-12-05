@@ -74,7 +74,7 @@ test('les montants persistés sont visualisés sans calcul de solde inventé', a
   await expect(page.getByText('1 500,00 €')).toBeVisible();
   await expect(page.getByText('TEST-LOAN-001').first()).toBeVisible();
   const detailButton = page.getByRole('button', {name:'Détail'}).first();
-  page.on('pageerror', (error) => console.error('Synthetic loan detail pageerror:', error.message));
+  page.on('pageerror', (error) => console.error('Synthetic loan detail pageerror:', error.stack || error.message));
   await detailButton.click();
   console.log('Detail expanded state:', await detailButton.getAttribute('aria-expanded'));
   console.log('Detail region count:', await page.getByRole('region', {name:'Détail du prêt'}).count());
