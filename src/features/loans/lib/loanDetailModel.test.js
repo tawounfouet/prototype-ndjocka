@@ -24,7 +24,7 @@ describe('P1.1 - modèle de détail sans invention financière', () => {
   it('affiche le capital initial mais ne déduit ni solde ni échéancier', () => {
     const m = buildLoanDetailModel(loan);
     expect(m.reference.value).toBe('TEST-LOAN-001');
-    expect(m.principal.value).toContain('1 000,00');
+    expect(m.principal.value.replace(/\s/g, ' ')).toContain('1 000,00');
     expect(m.certifiedOutstandingBalance.state).toBe('unsupported');
     expect(m.certifiedSchedule.state).toBe('unsupported');
     expect(m.certifiedOutstandingBalance.value).toContain('Non disponible');
