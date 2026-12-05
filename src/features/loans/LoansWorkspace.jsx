@@ -3,6 +3,7 @@ import { AlertCircle, ArrowLeft, ArrowRight, BookUser, Calculator, ChevronLeft, 
 import { supabase, isLocalRecette } from '../../lib/supabase';
 import { loanStatusLabel } from './lib/loanInsights';
 import { LoanCapitalOverview, LoanDataOrigin, LoanProjectionChart } from './components/LoanVisuals';
+import { classifyVisibleLoanSet } from './lib/loanProvenance';
 import { LoanDetailView } from './components/LoanDetailView';
 import { LoanEligibilityReview, createEmptyLoanReview } from './components/LoanEligibilityReview';
 import { classifyLoanDataError, listAdminMembers, listLoanSummaries } from './api/loansRepository';
@@ -437,7 +438,8 @@ export function LoansWorkspace({ onGoToDashboard, startCreateKey = 0, supabaseCl
         </button>
       </section>
 
-      <LoanDataOrigin local={isLocalRecette} simulated={section === 'create'}/>
+      <LoanDataOrigin local={isLocalRecette} simulated={section === 'create'}
+        origin={classifyVisibleLoanSet(loans?.items ?? [])}/>
       <nav className="rounded-2xl border border-[#E4D3B2] bg-[#FDFBF6] p-2 flex flex-wrap gap-2" aria-label="Parcours du module Prêts">
         <button type="button" aria-current={section === 'list' ? 'page' : undefined}
           className={section === 'list' ? CTA : SECONDARY} onClick={() => setSection('list')}>
