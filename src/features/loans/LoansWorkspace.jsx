@@ -145,6 +145,17 @@ function RealLoanWizard({ members, loading, error, retry, onBack }) {
   const [repaymentAmount, setRepaymentAmount] = useState('');
   const [repaymentMonth, setRepaymentMonth] = useState(1);
   const [review, setReview] = useState(createEmptyLoanReview);
+  const selectMemberForDraft = (nextMemberRef) => {
+    if (memberRef === nextMemberRef) return;
+    setMemberRef(nextMemberRef);
+    setReview(createEmptyLoanReview());
+    setAmount('');
+    setRate('5');
+    setDate('');
+    setHorizon(12);
+    setRepaymentAmount('');
+    setRepaymentMonth(1);
+  };
   const member = members.find((m) => m.memberRef === memberRef) || null;
   const candidates = useMemo(() => {
     const query = search.trim().toLocaleLowerCase('fr-FR');
@@ -167,7 +178,7 @@ function RealLoanWizard({ members, loading, error, retry, onBack }) {
       simulationError = error instanceof Error ? error.message : 'Simulation invalide';
     }
   }
-  const formValid = principalCents !== null && principalCents > 0 &&
+  const formValid = Boolean(member) && principalCents !== null && principalCents > 0 &&
     rateBps !== null && validIsoDate(date) && paymentCents !== null &&
     !simulationError && simulation !== null;
   return (
@@ -208,7 +219,7 @@ function RealLoanWizard({ members, loading, error, retry, onBack }) {
             {candidates.map((candidate) => (
               <button type="button" key={candidate.memberRef}
                 aria-pressed={candidate.memberRef === memberRef}
-                onClick={() => setMemberRef(candidate.memberRef)}
+                onClick={() => selectMemberForDraft(candidate.memberRef)}
                 className={'rounded-xl border px-4 py-3 text-left hover:bg-[#F4E6C7] focus-visible:ring-2 focus-visible:ring-[#C3933C] ' +
                   (candidate.memberRef === memberRef ? 'border-[#B8862C] bg-[#F4DFAD]' : 'border-[#E6D7BC] bg-[#FAF6EE]')}>
                 <span className="block text-sm font-bold">{candidate.displayName}</span>
