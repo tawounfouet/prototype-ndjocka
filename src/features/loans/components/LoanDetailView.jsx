@@ -65,7 +65,8 @@ function LoanScheduleUnavailable({ item }) {
  * Dedicated single-loan screen. The source loan and optional member are supplied
  * exclusively by the existing RLS-protected LoansWorkspace read path.
  */
-export function LoanDetailView({ loan, members = [], onBack, onPrepareSimulation }) {
+export function LoanDetailView({ loan, members = [], onBack, onPrepareSimulation,
+  repayments = [], repaymentsLoading = false, repaymentsError = null }) {
   const model = buildLoanDetailModel(loan, members);
   return (
     <section role="region" aria-label="Détail du prêt" className="min-w-0 space-y-4">
@@ -117,7 +118,8 @@ export function LoanDetailView({ loan, members = [], onBack, onPrepareSimulation
             Les dates présentes sont déclaratives, jamais déduites.
           </p>
           <dl className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <FactCard label="Date d'octroi" item={model.grantedOn}/>
+            <FactCard label="Date du prêt (saisie Excel)" item={model.sourceLoanOn}/>
+            <FactCard label="Date d'octroi certifiée" item={model.grantedOn}/>
             <FactCard label="Décaissement" item={model.disbursedOn}/>
             <FactCard label="Échéance" item={model.dueOn}/>
             <FactCard label="Statut original" item={model.sourceStatus}/>
@@ -126,6 +128,49 @@ export function LoanDetailView({ loan, members = [], onBack, onPrepareSimulation
 
         <LoanScheduleUnavailable item={model.certifiedSchedule}/>
       </div>
+
+
+      {loan.source_kind === 'historical' && (
+        <section className={PANEL} aria-label="Remboursements historiques du classeur">
+          <div className="flex items-center gap-2">
+            <Coins className="h-5 w-5 shrink-0 text-[#9B7027]" aria-hidden="true"/>
+            <h3 className="font-serif text-lg font-bold text-[#302213]">Remboursements saisis dans Excel</h3>
+          </div>
+          <p className="mt-2 text-sm text-[#7C6648]">
+            Montants de principal et dates tels que saisis dans le classeur. Aucune preuve bancaire
+            ni validation comptable ne sont déduites.
+          </p>
+          <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FactCard label="Principal remboursé (contrôle Excel)" item={model.sourceRepaidControl}/>
+            <FactCard label="Reste affiché (Excel - non certifié)" item={model.sourceBalanceControl}/>
+          </dl>
+          {repaymentsLoading ? <p role="status" className="mt-4 text-sm">Chargement des mouvements source...</p>
+            : repaymentsError ? <p role="alert" className="mt-4 text-sm text-[#9B4A32]">{repaymentsError.message}</p>
+            : repayments.length===0 ? <p role="status" className="mt-4 text-sm">Aucun remboursement saisi pour ce prêt.</p>
+            : <div className="mt-4 overflow-x-auto rounded-xl border border-[#E6D6B6]">
+                <table className="w-full min-w-[530px] text-left text-sm">
+                  <thead className="bg-[#F4E9D3]"><tr>
+                    <th scope="col" className="p-3">Référence</th>
+                    <th scope="col" className="p-3">Mois saisi</th>
+                    <th scope="col" className="p-3">Principal source</th>
+                    <th scope="col" className="p-3">Contrôle Excel</th>
+                  </tr></thead>
+                  <tbody>
+                    {repayments.map((entry) => (
+                      <tr key={entry.repayment_ref} className="border-t border-[#EADDC6]">
+                        <td className="p-3 font-semibold">{entry.repayment_ref}</td>
+                        <td className="p-3">{entry.source_paid_on || 'À vérifier'}</td>
+                        <td className="p-3">{new Intl.NumberFormat('fr-FR',{
+                          style:'currency',currency:'EUR'
+                        }).format(Number(entry.principal_amount))}</td>
+                        <td className="p-3">{entry.source_control} (non certifié)</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>}
+        </section>
+      )}
 
       <section className={PANEL} aria-label="Traçabilité des données">
         <div className="flex items-center gap-2">

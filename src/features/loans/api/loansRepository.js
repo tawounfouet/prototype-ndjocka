@@ -8,7 +8,8 @@ const MEMBER_PICKER_COLS = 'member_ref,first_name,last_name,association_function
 const LOAN_COLUMNS = [
   'id', 'loan_ref', 'member_ref', 'principal_initial', 'currency_code',
   'monthly_rate_fraction', 'granted_on', 'disbursed_on', 'due_on',
-  'status', 'source_status', 'source_ref', 'source_kind', 'created_at'
+  'status', 'source_status', 'source_ref', 'source_kind', 'source_loan_on',
+  'source_repaid_control_cents', 'source_balance_control_cents', 'created_at'
 ].join(',');
 
 export function classifyLoanDataError(error) {
@@ -64,12 +65,43 @@ export async function listLoanSummaries(client, { page = 0, pageSize = 12 } = {}
       pageSize < 1 || pageSize > 50) throw new RangeError('Pagination invalide');
   const from = page * pageSize;
   const { data, error, count } = await client
-    .from('ndjocka_loans')
+    .from('ndjocka_historical_loans')
     .select(LOAN_COLUMNS, { count: 'exact' })
-    .order('created_at', { ascending: false })
+    .order('loan_ref', { ascending: true })
     .range(from, from + pageSize - 1);
   if (error) throw error;
   return { items: data ?? [], total: count ?? null, page, pageSize, readOnly: true };
 }
 
 // Do not expose a create/update/delete helper: loan writes remain NO-GO.
+
+// Synthetic identities reside in a separate table; the real directory stays at 23 rows.
+// This query uses the same admin-only RLS context as ndjocka_loans.
+export async function listRecetteMembers(client) {
+  requireClient(client);
+  const { data, error } = await client.from('ndjocka_recette_members')
+    .select('member_ref,display_name').order('member_ref', { ascending: true }).limit(10);
+  if (error) throw error;
+  return (data ?? []).map(row => ({
+    memberRef: row.member_ref,
+    displayName: row.display_name,
+    associationFunction: 'Recette fictive',
+    isSynthetic: true
+  }));
+}
+
+/** Excel source reimbursement entries only. These are not verified bank receipts. */
+export async function listHistoricalRepayments(client, loanRef) {
+  requireClient(client);
+  if (!/^P[0-9]{3}-26$/.test(String(loanRef || ''))) {
+    return [];
+  }
+  const { data, error } = await client
+    .from('ndjocka_historical_repayments')
+    .select('repayment_ref,loan_ref,source_paid_on,principal_amount,source_control,source_kind')
+    .eq('loan_ref', loanRef)
+    .order('source_paid_on', { ascending: true })
+    .limit(100);
+  if (error) throw error;
+  return data ?? [];
+}

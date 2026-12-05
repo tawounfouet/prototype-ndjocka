@@ -6,6 +6,7 @@ import { usePrototypeData } from './app/model/usePrototypeData';
 import { AuthProvider, useAuth } from './auth/AuthProvider';
 import { AuthScreen } from './auth/AuthScreen';
 import { AccessPending, AuthLoading, MemberLanding } from './auth/AccessStates';
+import { isLocalRecette } from './lib/supabase';
 
 function ProtectedPrototype() {
   const {
@@ -20,7 +21,7 @@ function ProtectedPrototype() {
   // Password-reset deep link is separate from application authorization.
   const parameters = new URLSearchParams(window.location.search);
   const isPasswordReset = parameters.has('reset-password');
-  const memberPreview = parameters.get('espace') === 'membre';
+  const memberPreview = isLocalRecette && parameters.get('espace') === 'membre';
 
   if (!configured) return <AuthScreen passwordReset={isPasswordReset} />;
   if (loading) return <AuthLoading />;

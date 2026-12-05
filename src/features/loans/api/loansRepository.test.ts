@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
-  memberOption, listAdminMembers, listLoanSummaries, classifyLoanDataError
+  memberOption, listAdminMembers, listLoanSummaries, listRecetteMembers, listHistoricalRepayments, classifyLoanDataError
 } from './loansRepository';
 
 describe('adaptateurs de lecture seule', () => {
@@ -32,7 +32,7 @@ describe('adaptateurs de lecture seule', () => {
     const from = vi.fn(() => ({ select }));
     const result = await listLoanSummaries({ from }, { page: 2, pageSize: 12 });
     expect(result).toMatchObject({ items: [], total: 0, readOnly: true });
-    expect(from).toHaveBeenCalledWith('ndjocka_loans');
+    expect(from).toHaveBeenCalledWith('ndjocka_historical_loans');
     expect(range).toHaveBeenCalledWith(24, 35);
     expect(select).toHaveBeenCalledWith(expect.stringContaining('principal_initial'), { count: 'exact' });
   });
@@ -54,4 +54,36 @@ describe('adaptateurs de lecture seule', () => {
     await expect(listLoanSummaries(null)).rejects.toThrow();
     await expect(listLoanSummaries({}, { pageSize: 1000 })).rejects.toThrow();
   });
+  it('lit les identités fictives depuis une table distincte sans modifier l annuaire', async () => {
+    const limit = vi.fn(async () => ({
+      data: [{member_ref: 'M001-99',display_name:'Test Alpha'}],error:null
+    }));
+    const order = vi.fn(() => ({limit}));
+    const select = vi.fn(() => ({order}));
+    const from = vi.fn(() => ({select}));
+    const result = await listRecetteMembers({from});
+    expect(from).toHaveBeenCalledWith('ndjocka_recette_members');
+    expect(select).toHaveBeenCalledWith('member_ref,display_name');
+    expect(result).toEqual([{
+      memberRef:'M001-99', displayName:'Test Alpha',
+      associationFunction:'Recette fictive',isSynthetic:true
+    }]);
+  });
+  it('lit les remboursements Excel, limités au prêt source et en lecture seule', async () => {
+    const limit = vi.fn(async () => ({
+      data: [{repayment_ref:'R001-26', loan_ref:'P002-26', principal_amount:'52.63'}],
+      error: null
+    }));
+    const order = vi.fn(() => ({limit}));
+    const eq = vi.fn(() => ({order}));
+    const select = vi.fn(() => ({eq}));
+    const from = vi.fn(() => ({select}));
+    const rows = await listHistoricalRepayments({from}, 'P002-26');
+    expect(from).toHaveBeenCalledWith('ndjocka_historical_repayments');
+    expect(eq).toHaveBeenCalledWith('loan_ref','P002-26');
+    expect(rows).toHaveLength(1);
+    expect(await listHistoricalRepayments({from}, 'TEST-LOAN-001')).toEqual([]);
+    expect(from).toHaveBeenCalledTimes(1);
+  });
+
 });

@@ -12,6 +12,7 @@ import { MembersImportedDirectory } from "../members/MembersImportedDirectory";
 import { SettingsModule } from "../settings/SettingsModule";
 import { CustomCaisseTooltip } from "./CustomCaisseTooltip";
 import { DashboardOverview } from './DashboardOverview';
+import { HistoricalExcelDashboard } from './HistoricalExcelDashboard';
 import { isLocalRecette } from '../../lib/supabase';
 
 const AdminDashboardView = ({
@@ -152,6 +153,7 @@ const AdminDashboardView = ({
       </nav>
 
       <SidebarUtilities
+        allowDemo={isLocalRecette}
         onCreateLoan={openLoanCreator}
         onRecordContribution={() => {
           onOpenModal('cotisation');
@@ -224,12 +226,12 @@ const AdminDashboardView = ({
                 aria-label="Notifications"
               >
                 <Bell className="w-5 h-5" />
-                <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-[#DC2626] ring-2 ring-[#FAF5EB]" />
+                {isLocalRecette && <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-[#DC2626] ring-2 ring-[#FAF5EB]" />}
               </button>
               {notifOpen && (
                 <div className="absolute right-0 mt-2 w-72 bg-[#FFFDF8] border border-[#DFC99D] rounded-xl shadow-xl p-3 z-30">
                   <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#EFE3CB]">
-                    <span className="text-xs font-bold text-[#241B10]">Notifications (2)</span>
+                    <span className="text-xs font-bold text-[#241B10]">{isLocalRecette ? 'Notifications (2) - fictives' : 'Notifications'}</span>
                     <button
                       onClick={() => setNotifOpen(false)}
                       className="text-[#8C7756] hover:text-[#241B10]"
@@ -237,7 +239,7 @@ const AdminDashboardView = ({
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <div className="space-y-2 text-xs">
+                  {!isLocalRecette ? <p className="p-2 text-xs text-[#6F5C41]">Aucune notification métier vérifiée.</p> : <div className="space-y-2 text-xs">
                     <div className="p-2 rounded-lg bg-[#FAF3E3]">
                       <p className="font-semibold text-[#2B2012]">Nouveau prêt validé</p>
                       <p className="text-[#6F5C41]">K. Martin - 1 000 € • 26 nov. 2026</p>
@@ -246,7 +248,7 @@ const AdminDashboardView = ({
                       <p className="font-semibold text-[#991B1B]">Retard à régulariser</p>
                       <p className="text-[#7F1D1D]">C. Mvogo - Sanction 10 €</p>
                     </div>
-                  </div>
+                  </div>}
                 </div>
               )}
             </div>
@@ -258,7 +260,7 @@ const AdminDashboardView = ({
                 <span className="w-9 h-9 rounded-full bg-[#76521A] text-[#FCE7A2] flex items-center justify-center font-serif font-bold text-xs">AD</span>
                 <span className="hidden sm:block leading-tight text-left">
                   <span className="block text-[13px] font-bold text-[#231B11]">Administrateur</span>
-                  <span className="block text-[11px] text-[#78654A] max-w-[190px] truncate" title={authenticatedEmail || ""}>{authenticatedEmail || "Compte de démonstration"}</span>
+                  <span className="block text-[11px] text-[#78654A] max-w-[190px] truncate" title={authenticatedEmail || ""}>{authenticatedEmail || (isLocalRecette ? "Compte de démonstration" : "Compte authentifié")}</span>
                 </span>
                 <ChevronDown className="w-4 h-4 text-[#6B5A42]" />
               </button>
@@ -271,7 +273,7 @@ const AdminDashboardView = ({
                   ].map(([label, key]) => (
                     <button key={key} type="button" onClick={() => { setProfilePanel(key); setProfileOpen(false); }} className="block text-left w-full rounded-lg px-3 py-2 hover:bg-[#F3E7CE]">{label}</button>
                   ))}
-                  <a href="?espace=membre" className="block rounded-lg px-3 py-2 hover:bg-[#F3E7CE] border-t border-[#E8D8B8]">Aperçu de l'espace membre</a>
+                  {isLocalRecette && <a href="?espace=membre" className="block rounded-lg px-3 py-2 hover:bg-[#F3E7CE] border-t border-[#E8D8B8]">Aperçu de l'espace membre</a>}
                   {onSignOut && (
                     <button type="button" onClick={() => { setProfileOpen(false); void onSignOut(); }}
                       className="block text-left w-full rounded-lg px-3 py-2 hover:bg-[#FDEBDD] text-[#8F3F25] border-t border-[#E8D8B8]">
@@ -286,16 +288,19 @@ const AdminDashboardView = ({
 
         {/* Contenu Principal */}
         <main className="p-4 sm:p-5 space-y-4 flex-1">
-          {activeTab !== 'prets' && activeTab !== 'membres' && activeTab !== 'parametres' && (
+          {isLocalRecette && activeTab !== 'prets' && activeTab !== 'membres' && activeTab !== 'parametres' && (
             <div role="note" className="rounded-xl bg-[#FFF1D8] border border-[#DFC28A] px-4 py-3 text-xs font-semibold text-[#76501F]">
               {isLocalRecette ? 'RECETTE LOCALE - ' : ''}MODE MAQUETTE - Les KPI et opérations de cette vue sont simulés, pas calculés depuis Supabase.
             </div>
           )}
           {activeTab === 'dashboard' ? (
-            <DashboardOverview
+            isLocalRecette ? <DashboardOverview
               operations={operations}
               onOpenModal={onOpenModal}
               onCreateLoan={openLoanCreator}
+            /> : <HistoricalExcelDashboard
+              onOpenLoans={() => setActiveTab('prets')}
+              onOpenMembers={() => setActiveTab('membres')}
             />
           ) : activeTab === 'membres' ? (
             <section className="space-y-3">
@@ -308,15 +313,17 @@ const AdminDashboardView = ({
                     : 'rounded-lg bg-[#F4E9D1] text-[#594323] text-xs px-4 py-2 hover:bg-[#ECD9B2]'}>
                   Annuaire Supabase (lecture seule)
                 </button>
-                <button type="button" aria-pressed={memberMode === 'demo'}
-                  onClick={() => setMemberMode('demo')}
-                  className={memberMode === 'demo'
-                    ? 'rounded-lg bg-[#C8973A] text-[#281908] text-xs font-bold px-4 py-2'
-                    : 'rounded-lg bg-[#F4E9D1] text-[#594323] text-xs px-4 py-2 hover:bg-[#ECD9B2]'}>
-                  Maquette fictive
-                </button>
+                {isLocalRecette && (
+                  <button type="button" aria-pressed={memberMode === 'demo'}
+                    onClick={() => setMemberMode('demo')}
+                    className={memberMode === 'demo'
+                      ? 'rounded-lg bg-[#C8973A] text-[#281908] text-xs font-bold px-4 py-2'
+                      : 'rounded-lg bg-[#F4E9D1] text-[#594323] text-xs px-4 py-2 hover:bg-[#ECD9B2]'}>
+                    Maquette fictive
+                  </button>
+                )}
               </div>
-              {memberMode === 'source' ? (
+              {memberMode === 'source' || !isLocalRecette ? (
                 <MembersImportedDirectory />
               ) : (
                 <MembersModule
@@ -333,8 +340,14 @@ const AdminDashboardView = ({
               onCreateLoan={onCreateLoan}
               onGoToDashboard={() => setActiveTab('dashboard')}
             />
-          ) : activeTab === 'parametres' ? (
+          ) : activeTab === 'parametres' && isLocalRecette ? (
             <SettingsModule />
+          ) : !isLocalRecette ? (
+            <section role="status" className="rounded-2xl border border-[#E4D3B2] bg-[#FDFBF6] p-6 text-sm text-[#765D39]">
+              Ce module n'est pas encore connecté aux données réelles de l'association.
+              Les maquettes fictives sont uniquement disponibles en développement local.
+              Les parcours Membres et Prêts utilisent les données sources Supabase en lecture seule.
+            </section>
           ) : (
             /* Vue secondaire interactive pour les autres onglets du menu */
             <div className="bg-[#FDFBF6] border border-[#E4D3B2] rounded-2xl p-5 shadow-xs space-y-4">
@@ -407,9 +420,9 @@ const AdminDashboardView = ({
           {profilePanel && (
             <div role="dialog" aria-modal="true" aria-label="Information du profil" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4">
               <div className="bg-[#FFFDF8] text-[#2A1E10] border border-[#D4A441] rounded-2xl shadow-2xl max-w-md w-full p-5 space-y-3">
-                <div className="flex justify-between gap-3 items-center"><h2 className="font-serif font-bold text-lg">{profilePanel === 'profil' ? 'Profil de démonstration' : profilePanel === 'reglement' ? 'Règlement intérieur' : 'Messagerie'}</h2><button type="button" onClick={() => setProfilePanel(null)} aria-label="Fermer" className="p-2 rounded-lg hover:bg-[#F3E7CE]"><X className="w-4 h-4"/></button></div>
-                <p className="text-sm text-[#615037]">{profilePanel === 'profil' ? 'Aucun utilisateur réel n’est connecté. Photo et informations personnelles à activer après définition des rôles et authentification.' : profilePanel === 'reglement' ? 'Document officiel à fournir et à versionner par le commanditaire. Aucun règlement n’a été inventé.' : 'La diffusion générale ou ciblée nécessite une authentification, des permissions et un backend. Aucun message ne peut être envoyé depuis ce prototype.'}</p>
-                <p className="text-xs text-[#8A6C3D]">Prototype uniquement - décisions DEC-014 à DEC-016 en attente.</p>
+                <div className="flex justify-between gap-3 items-center"><h2 className="font-serif font-bold text-lg">{profilePanel === 'profil' ? (isLocalRecette ? 'Profil de démonstration' : 'Profil administrateur') : profilePanel === 'reglement' ? 'Règlement intérieur' : 'Messagerie'}</h2><button type="button" onClick={() => setProfilePanel(null)} aria-label="Fermer" className="p-2 rounded-lg hover:bg-[#F3E7CE]"><X className="w-4 h-4"/></button></div>
+                <p className="text-sm text-[#615037]">{profilePanel === 'profil' ? (isLocalRecette ? 'Aucun utilisateur réel n’est connecté. Photo et informations personnelles à activer après définition des rôles et authentification.' : 'Session NDJOCKA authentifiée. Identifiant : ' + (authenticatedEmail || 'non renseigné') + '. Les informations complémentaires du profil restent à confirmer.') : profilePanel === 'reglement' ? 'Document officiel à fournir et à versionner par le commanditaire. Aucun règlement n’a été inventé.' : 'La diffusion générale ou ciblée nécessite une authentification, des permissions et un backend. Aucun message ne peut être envoyé depuis ce prototype.'}</p>
+                <p className="text-xs text-[#8A6C3D]">{isLocalRecette ? 'Prototype uniquement - décisions DEC-014 à DEC-016 en attente.' : 'Données Excel 2026 en consultation, fonctionnalités d’écriture non activées.'}</p>
               </div>
             </div>
           )}

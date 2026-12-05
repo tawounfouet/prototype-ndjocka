@@ -8,21 +8,30 @@ const euro = (value) => new Intl.NumberFormat('fr-FR', {
   style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2
 }).format(value);
 
-export function LoanDataOrigin({ local = false, simulated = false }) {
+export function LoanDataOrigin({ local = false, simulated = false, origin = 'unknown' }) {
+  const hostedSynthetic = !local && !simulated && origin === 'hosted_synthetic';
+  const historical = !local && !simulated && origin === 'historical_uncertified';
+  const mixed = !local && !simulated && origin === 'mixed_unverified';
   return (
     <div role="note" className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-[#DABF8A] bg-[#F9EBCD] px-4 py-3 text-[#62471E]">
       <div className="flex items-start gap-2">
         {simulated ? <LockKeyhole className="w-4 h-4 mt-0.5 shrink-0" /> : <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0" />}
         <div>
           <p className="text-xs font-bold uppercase tracking-wide">
-            {simulated ? (local ? 'Recette locale - simulation fictive' : 'Simulation - aucune écriture') : local ? 'Recette locale - données fictives' : 'Données Supabase - lecture seule'}
+            {simulated ? (local ? 'Recette locale - simulation fictive' : 'Simulation - aucune écriture') : local ? 'Recette locale - données fictives' : hostedSynthetic ? 'RECETTE HÉBERGÉE - DONNÉES FICTIVES' : historical ? 'HISTORIQUE SOURCE - NON CERTIFIÉ' : mixed ? 'PROVENANCE MIXTE - À VÉRIFIER' : 'Données Supabase - lecture seule'}
           </p>
           <p className="text-xs mt-1">
             {simulated
               ? 'Hypothèses non contractuelles. Aucun prêt, intérêt ou remboursement n’est enregistré.'
               : local
                 ? 'Les fiches et prêts de test sont persistés localement, mais ne représentent aucune opération de l’association.'
-                : 'Informations issues de la base connectée. Montants et décisions métier à contrôler avant tout usage.'}
+                : hostedSynthetic
+                  ? 'Les prêts TEST-LOAN sont synthétiques et ne représentent aucune opération de l’association.'
+                  : historical
+                    ? 'Historique importé sous réserve : montants, arrêtés et décisions métier non certifiés.'
+                    : mixed
+                      ? 'Plusieurs provenances sont visibles. Ne pas considérer le portefeuille comme certifié.'
+                      : 'Informations issues de la base connectée. Montants et décisions métier à contrôler avant tout usage.'}
           </p>
         </div>
       </div>
