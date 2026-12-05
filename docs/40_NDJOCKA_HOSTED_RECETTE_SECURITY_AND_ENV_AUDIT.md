@@ -1,68 +1,48 @@
-# 40 - NDJOCKA | Audit des environnements de recette et de sécurité
+# 40 - NDJOCKA | Audit sécurité et isolation sur Supabase Free
 
-Date : 2026-12-05
-Statut : AUDIT TECHNIQUE / ENVIRONNEMENT HÉBERGÉ ISOLÉ NON CRÉÉ
+**Date :** 2026-12-05
+**Décision :** une seule base gratuite, sans branche hébergée payante.
 
-## Etat vérifié
+## Contrôles déjà observés
 
-| Ressource | Etat / preuve |
-| --- | --- |
-| GitHub main | 53989283, Auth et Prêts P0/P1/P1.1 déjà fusionnés |
-| Supabase actuel | ndjocka-supabase, ref rfsjnuvtbqqgxlkbpeee |
-| Tables public | ndjocka_members : 23 ; ndjocka_access : 8 |
-| Prêts et remboursements | ndjocka_loans et ndjocka_loan_principal_repayments absentes |
-| Migrations prod | 20261204204347_ndjocka_auth_access ; 20261204210526_ndjocka_members_source_2026 |
-| Branches Supabase | Aucune branche hébergée existante |
-| Vercel | prototype-ndjocka / Vite, production depuis main |
-| Variables | Variables publiques et secrets de DB présents en Preview, production non prête |
-| Protection de Preview | SSO de Preview activé |
-| Publication financière | Aucune autorisation |
+- Instance ndjocka-supabase, ref rfsjnuvtbqqgxlkbpeee, ACTIVE_HEALTHY.
+- 23 vrais membres dans ndjocka_members, 8 habilitations dans ndjocka_access,
+  9 comptes dans auth.users.
+- RLS annuaire : administrateur actif uniquement.
+- RLS habilitations : chaque utilisateur lit seulement son rôle et statut.
+- Aucune table ndjocka_loans avant migration.
 
-## Risques et mesures
+## Garanties de la nouvelle architecture
 
-1. La Preview non isolée peut pointer vers le Supabase ayant 23 vraies fiches.
-   Le build de cette branche GitHub est donc ignoré dans Vercel jusqu'à ce
-   qu'une cible isolée et ses seules variables publiques soient configurées.
-2. Une branche Supabase peut entraîner des coûts horaires. Sa création exige
-   une confirmation explicite de la tarification et de l'organisation.
-   **Aucune branche n'a été créée ou payée** dans ce lot.
-3. Des clés service_role, JWT et accès PostgreSQL existent dans le contexte
-   Preview de Vercel : revoir et retirer les variables serveur non requises
-   avant activation d'une Preview publique. Ne jamais les préfixer VITE_.
-4. Le frontend reste fail-closed sans URL et clé publique valides.
-5. Les 23 membres historiques ne sont pas un jeu de fixtures. Aucun compte
-   Auth ne doit être inféré depuis un nom ou courriel du classeur.
-6. Ne pas exécuter docs/30 sur le projet réel, ni supprimer son garde-fou.
-7. Le SQL de recette fonctionne uniquement avec une sentinelle créée dans un
-   environnement vide, après une vérification de cible.
-8. Supabase Data API : les nouvelles tables de public peuvent ne pas être
-   exposées automatiquement depuis les changements de 2026. Vérifier la
-   configuration d'exposition et les GRANT/RLS sur la branche isolée.
-9. RLS vérifiée en CI PostgreSQL : cela ne remplace pas le test Supabase
-   réel Auth/JWT/REST sur la branche hébergée.
+- Aucun membre fictif inséré dans l'annuaire réel.
+- 3 identités fictives dans ndjocka_recette_members, FK propre.
+- Prêts uniquement TEST-LOAN, statut source SYNTHETIC_RECETTE.
+- Seuls les comptes administrateurs actifs voient ces deux nouvelles tables.
+- FORCE RLS, aucun grant client d'écriture.
+- ndjocka_staging est un schéma privé, vide et inaccessible à la Data API.
+- Les comptes membres et suspendus n'accèdent à aucune fiche financière.
+- Les 43/39 opérations historiques restent non importées.
 
-## Garde-fou Vercel
+## Déploiement et secrets
 
-Ignored Build Step configuré pour :
-- ignorer toute construction en PRODUCTION ;
-- ignorer les Preview de feat/ndjocka-hosted-recette-members-loans
-  tant que l'environnement Supabase isolé n'est pas vérifié ;
-- conserver le comportement des autres previews.
+La Preview Vercel doit rester protégée par SSO. Vérifier URL et clé publique
+Supabase avant publication. Ne pas exposer service_role, mots de passe
+PostgreSQL ou JWT secrets dans le bundle frontend. Supprimer des variables
+Vercel non nécessaires uniquement après avoir confirmé les consommateurs.
 
-Le garde-fou ne doit être désactivé qu'après validation de G2A et
-vérification de la nouvelle configuration de Preview. Vérifier la
-dernière version de production séparément, sans confondre intégration et publication.
+La production Vercel reste derrière le garde-fou de build existant.
+Une fusion Git n'équivaut pas à une activation en production.
 
-## Décisions nécessaires avant étape hébergée
+## Sauvegarde et reprise
 
-- Confirmer l'organisation Supabase à utiliser.
-- Afficher et accepter explicitement le coût de la branche ou du projet isolé.
-- Autoriser et tester la migration sur la nouvelle branche vide.
-- Désigner un responsable de recette et de révocation des comptes de test.
-- Confirmer les URLs Auth et la protection SSO de la preview.
-- Prévoir sauvegarde/restauration si l'environnement a une valeur durable.
+Cette migration est additive, transactionnelle et limitée aux objets nouveaux.
+Elle ne remplace pas un dump restaurable et aucune sauvegarde complète
+vérifiée n'est prétendue ici.
+La restauration éventuelle ne concerne que les tables fictives, après un
+contrôle qu'elles ne contiennent rien d'autre que les 3 membres et 2 prêts
+de recette. Aucun DROP de tables métier existantes.
 
-## Limites de l'audit
+## Blocages métier
 
-Il ne prouve ni l'isolation d'un environnement non créé, ni la validité
-contractuelle de l'historique 2026. Les décisions LOAN-DEC demeurent PENDING.
+HIST-001 (+0,13 EUR) et LOAN-DEC-01..16 restent PENDING.
+Ne pas assimiler simulations, données sources et créances financières.

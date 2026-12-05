@@ -1,54 +1,44 @@
-# 41 - NDJOCKA | Rapport de recette et reprise historique
+# 41 - NDJOCKA | Rapport de recette Supabase Free
 
-Date : 2026-12-05
-Statut : EN COURS - RÉSULTATS SYNTHÉTIQUES UNIQUEMENT
+**Date :** 2026-12-05
+**PR :** #11, implémentation sans branche payante.
 
-## Implémentation de code
+## Résultat logiciel
 
-- Branche : feat/ndjocka-hosted-recette-members-loans.
-- Historique : aucune donnée 2026 téléchargée dans CI ni commit de PII.
-- Dry-run : script d'extraction XLSX et tests synthétiques livrés.
-- SQL : bootstrap synthétique fail-closed, schéma 9 tables, staging privé,
-  policies RLS, seed TEST-LOAN-001 et TEST-LOAN-002, assertions.
-- Comptes : script opérateur de création admin/membre/suspendu, non exécuté.
-- Tests navigateur : suite Playwright existante maintenue.
-- Publication : aucune écriture de prêt réel, aucun schéma Supabase réel modifié.
+- SQL additif et contrôles sous supabase/recette/shared.
+- Tests PostgreSQL Docker sans port exposé ; exercice des rôles et du refus
+  des écritures client.
+- 3 identités de recette et 2 prêts fictifs distincts des vrais membres.
+- Frontend : noms de recette récupérés depuis leur propre table RLS et
+  bandeau explicite de provenance des données de test.
+- Extracteur XLSX privé en lecture seule et tests Python sur données
+  purement fictives ; aucun import historique.
+- CI et tests navigateur intégrés à GitHub Actions.
 
-## Compteurs et rapprochement historiques (référence, NON REJOUÉS)
+## Compteurs de référence
 
-| Mesure source | Attendu selon analyse précédente |
-| --- | ---: |
-| Membres dans le vrai Supabase | 23 |
-| Habilitations dans le vrai Supabase | 8 |
-| Prêts Excel renseignés | 43 |
-| Remboursements Excel renseignés | 39 |
-| Capital accordé source | 50 568,93 EUR |
-| Principal remboursé source | 33 469,91 EUR |
-| Différence arithmétique | 17 099,02 EUR |
-| Soldes affichés Excel | 17 099,15 EUR |
-| HIST-001 P002-26 | +0,13 EUR, PENDING |
+| Objet | Référence avant | Cible additive |
+| --- | ---: | ---: |
+| ndjocka_members | 23 | 23 inchangé |
+| ndjocka_access | 8 | 8 inchangé |
+| auth.users | 9 | 9 inchangé |
+| ndjocka_recette_members | absent | 3 fictifs |
+| ndjocka_loans | absent | 2 fictifs (1 500 EUR) |
+| historiques publiés | 0 | 0 |
+| remboursements réels | 0 | 0 |
 
-Ces agrégats proviennent du cadrage et ne constituent PAS un résultat
-d'import, de certification ou d'un dry-run sur le fichier figé. Recalculer
-avec scripts/historical-import/dry_run.py sur le XLSX exact avant gate G2B.
+## Historique 2026, non certifié
 
-## Etat des gates
+43 prêts / 39 remboursements dans le classeur.
+Capital initial 50 568,93 EUR ; principal remboursé 33 469,91 EUR.
+Reste arithmétique 17 099,02 EUR ; reste source 17 099,15 EUR.
+HIST-001 = 0,13 EUR, PENDING, sans correction arbitraire.
+Aucun de ces montants n'a été publié dans les nouvelles tables.
 
-| Gate | Etat |
-| --- | --- |
-| CI Python dry-run sur fixtures | VALIDÉ (synthetic only) |
-| SQL schéma/RLS Docker | Contrôle en CI |
-| Hosted Supabase recette séparé | NON CRÉÉ - coût à accepter |
-| Auth/JWT/REST sur hosted | NON TESTÉ |
-| Preview hébergée connectée | BLOQUÉE en attente de cible isolée |
-| Staging réel autorisé | NON |
-| Publication 43/39 | NO-GO |
-| Ecritures financières | NO-GO |
-| Production | NO-GO |
+## Gates
 
-## Prochain verrou
-
-Obtenir l'accord sur le coût et l'organisation du Supabase isolé, créer
-la branche, vérifier le schéma et les trois identités synthétiques,
-puis déployer et contrôler une Preview Vercel avec les variables publiques
-du nouveau projet uniquement.
+CI SQL : à confirmer sur le dernier commit.
+Supabase live additif : à appliquer puis vérifier après CI.
+RLS/JWT en ligne : à tester.
+Vercel Preview SSO : à vérifier.
+Production et mutations financières : NO-GO.
