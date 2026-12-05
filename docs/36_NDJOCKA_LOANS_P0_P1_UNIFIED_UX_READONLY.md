@@ -1,6 +1,6 @@
 # NDJOCKA - P0/P1 UX unifiée des prêts (lecture seule)
 
-Statut : implémenté sur une branche de revue. Les tests CI et les vérifications manuelles locales restent à confirmer avant fusion. Aucun Go métier ni production.
+Statut : P0/P1 implémentés sur la branche de revue. Contrôles automatisés CI PASS sur le commit validé, avec 35 tests unitaires, 33 tests Playwright (Chromium, mobile Chromium et WebKit) et vérification PostgreSQL isolée. Les vérifications locales Auth/RLS en navigateur doivent encore être rejouées sur le poste de recette après récupération de la branche. Aucun Go métier ni production.
 
 ## Objectif et périmètre
 
@@ -47,14 +47,14 @@ Réunifier la consultation Supabase et la simulation en une seule expérience co
 
 | Test | Attendu | État |
 | --- | --- | --- |
-| HTTP localhost DEV seulement | Loopback autorisée, autre HTTP rejeté | Implémenté, exécution locale à confirmer |
-| Origine locale | « Recette locale - données fictives » | Implémenté, capture à confirmer |
-| Un seul parcours | Consultation / Préparation, plus de maquette concurrente | Implémenté, Playwright adapté |
+| HTTP localhost DEV seulement | Loopback autorisée, autre HTTP rejeté | PASS tests unitaires de garde URL |
+| Origine locale | « Recette locale - données fictives » | Code intégré, test browser réel à confirmer |
+| Un seul parcours | Consultation / Préparation, plus de maquette concurrente | PASS Playwright mock |
 | Deux prêts fictifs | 2 prêts, 1 500 EUR de capital initial EUR sur la page | Attendu dans la recette locale |
-| Deux graphiques | Comparatif capitaux, cumul intérêts hypothétiques | Implémenté, Playwright adapté |
-| Données incomplètes | Aucune somme inventée, devises exclues | Tests unitaires ajoutés |
+| Deux graphiques | Comparatif capitaux, cumul intérêts hypothétiques | PASS Playwright mock |
+| Données incomplètes | Aucune somme inventée, devises exclues | PASS Vitest |
 | Contrôle API | RLS et lecture seule inchangées | Contrôles G35-03/G35-04 antérieurs PASS |
-| CI | Typecheck, lint, Vitest, build, Playwright, SQL | À vérifier dans GitHub Actions |
+| CI | Typecheck, lint, Vitest, build, Playwright, SQL | PASS pour le passage CI vérifié |
 | Auth navigateur | Admin, membre, suspendu, pas de fuite | Test local opt-in à exécuter |
 
 ## Procédure de recette sans écraser les changements locaux
@@ -79,3 +79,11 @@ Pour la recette Auth, préparer .env.development.local avec la clé **publique**
 ## Hors périmètre P0/P1
 
 Mise en production, import historique, prêts effectifs, garanties, remboursements réels, mails, approbation de règles d'intérêts, certification de soldes, refonte complète des autres modules, fusion automatique vers main.
+
+## Preuves CI du 5 décembre 2026
+
+- Passage contrôlé : [Frontend CI #47515690506](https://github.com/tawounfouet/prototype-ndjocka/actions/runs/47515690506), conclusion success.
+- Qualité : TypeScript, ESLint, 35/35 tests Vitest, build Vite, 33 Playwright PASS, 9 tests Auth locaux optionnels SKIPPED faute de pile/secrets locaux dans la CI.
+- SQL : `db-recette` PASS avec la base temporaire `ndjocka_loans_recette` et ses contrôles RLS.
+- L'erreur de rendu React 19 initialement diagnostiquée sur le panneau Détail provenait du champ nommé `ref` dans les données du graphique ; le champ a été renommé `loanLabel`, puis le test multi-navigateur est passé.
+- La branche sera soumise à une ultime vérification CI après retrait des messages de diagnostic ; seule la branche du prototype est modifiée.
