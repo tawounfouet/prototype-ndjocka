@@ -64,7 +64,11 @@ export function HistoricalExcelDashboard({
     year,yearLabel:year,mode,month,
     onYearChange:(value)=>{setYear(value);if(mode!=='all')setMonth(String(source?getLatestMonth(source,value):1));},
     onModeChange:handleMode,
-    onMonthChange:setMonth,
+    onMonthChange:(value)=>{
+      setMonth(value);
+      if (value==='0') setMode('all');
+      else if (mode==='all') setMode('month');
+    },
     subtitle:'Données du classeur Excel 2026 - indicateurs de source, non certifiés',
     years:years.map(v=>({value:String(v),label:String(v)})),
     modes:[

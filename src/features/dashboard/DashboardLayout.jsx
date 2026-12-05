@@ -1,5 +1,5 @@
 import React from 'react';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, Wallet } from 'lucide-react';
 import { OperationIcon } from '../../shared/ui/OperationIcon';
 
 export const DASHBOARD_MONTHS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
@@ -15,8 +15,13 @@ export function DashboardLayout({
   distributionTitle = 'Répartition des fonds', distributionNote = '',
   operations = [], quickActions = [], schedules = [],
   provenanceLabel = 'Données de démonstration', footerNote = '',
-  anomalies = [], loading = false, error = null
+  anomalies = [], loading = false, error = null, onRefresh = null
 }) {
+  const displayedKpis = (loading || error) && !kpis.length
+    ? Array.from({length:8},(_,index)=>({
+      icon:Wallet,label:'Indicateur '+(index+1),
+      value:loading?'Chargement...':'Indisponible',help:'Aucune donnée fictive substituée'
+    })) : kpis;
   return (
     <div className="space-y-4" data-dashboard-design="ndjocka-legacy" data-dashboard-source={sourceKind}>
       <section className="rounded-2xl bg-[#FDFBF6] border border-[#E4D3B2] p-4 sm:p-5 shadow-sm" aria-label="Filtres du tableau de bord">
@@ -25,7 +30,13 @@ export function DashboardLayout({
             <h2 className="font-serif font-bold text-lg text-[#21180E]">Vue d'ensemble</h2>
             <p className="text-xs text-[#706044]">{filters.subtitle}</p>
           </div>
-          <span className="px-2.5 py-1 text-[11px] font-bold rounded-full bg-[#F5E9CE] text-[#6B4E16]">{provenanceLabel}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            {onRefresh && <button type="button" onClick={onRefresh}
+              className="rounded-lg border border-[#D7C39F] bg-white px-3 py-1.5 text-xs text-[#594323] font-semibold focus:outline-none focus:ring-2 focus:ring-[#A5741C]">
+              Actualiser
+            </button>}
+            <span className="px-2.5 py-1 text-[11px] font-bold rounded-full bg-[#F5E9CE] text-[#6B4E16]">{provenanceLabel}</span>
+          </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <label className="space-y-1 text-xs font-semibold text-[#4C3D28]">
@@ -53,7 +64,7 @@ export function DashboardLayout({
       {loading && <p role="status" className="rounded-xl bg-[#FDFBF6] border border-[#E4D3B2] p-4 text-sm text-[#706044]">Chargement des données...</p>}
       {error && <p role="alert" className="rounded-xl bg-[#FFF1D8] border border-[#E4D3B2] p-4 text-sm text-[#84551E]">{error}</p>}
       <section aria-label="Huit indicateurs" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-        {kpis.map((kpi) => {
+        {displayedKpis.map((kpi) => {
           const Icon = kpi.icon;
           return (
             <article key={kpi.label} className="min-w-0 flex gap-3 items-start rounded-xl bg-gradient-to-b from-[#FFFDF8] to-[#F7EFE0] border border-[#E4D3B2] px-4 py-4 shadow-sm">

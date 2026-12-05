@@ -298,7 +298,10 @@ const AdminDashboardView = ({
               operations={operations}
               onOpenModal={onOpenModal}
               onCreateLoan={openLoanCreator}
-            /> : <HistoricalExcelDashboard onOpenLoans={() => setActiveTab('prets')}/>
+            /> : <HistoricalExcelDashboard
+              onOpenLoans={() => setActiveTab('prets')}
+              onOpenMembers={() => setActiveTab('membres')}
+            />
           ) : activeTab === 'membres' ? (
             <section className="space-y-3">
               <div role="group" aria-label="Source des fiches de membres"
