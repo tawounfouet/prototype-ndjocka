@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, ArrowLeft, ArrowRight, BookUser, Calculator, ChevronLeft, ChevronRight, Coins, Database, Eye, LockKeyhole, Plus, RefreshCcw, Search, ShieldCheck } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
-import { LoansModule } from './LoansModule';
+import { AlertCircle, ArrowLeft, ArrowRight, BookUser, Calculator, ChevronLeft, ChevronRight, Database, Eye, LockKeyhole, Plus, RefreshCcw, Search, ShieldCheck } from 'lucide-react';
+import { supabase, isLocalRecette } from '../../lib/supabase';
+import { loanStatusLabel } from './lib/loanInsights';
+import { LoanCapitalOverview, LoanDataOrigin, LoanProjectionChart } from './components/LoanVisuals';
 import { LoanEligibilityReview, createEmptyLoanReview } from './components/LoanEligibilityReview';
 import { classifyLoanDataError, listAdminMembers, listLoanSummaries } from './api/loansRepository';
 import { buildReferenceProjection, formatCents, parseEuroCents, parsePercentBasisPoints, validIsoDate } from './domain/referenceProjection';
@@ -39,19 +40,33 @@ function formatUnknown(value) {
   return value == null || value === '' ? 'À confirmer' : String(value);
 }
 
+function principalLabel(loan) {
+  if (loan?.principal_initial == null || !Number.isFinite(Number(loan.principal_initial))) {
+    return 'À confirmer';
+  }
+  if (loan.currency_code !== 'EUR') {
+    return String(loan.principal_initial) + ' ' + (loan.currency_code || '(devise inconnue)');
+  }
+  return new Intl.NumberFormat('fr-FR', {
+    style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2
+  }).format(Number(loan.principal_initial));
+}
+
 function RealLoanList({ members, loading, data, error, onRetry, onNew, page, onPageChange }) {
   const [selectedLoanId, setSelectedLoanId] = useState(null);
   const items = data?.items ?? [];
   const selected = items.find((loan) => loan.id === selectedLoanId) ?? null;
   const byRef = new Map(members.map((member) => [member.memberRef, member.displayName]));
   const total = data?.total ?? null;
+
   return (
     <div className="space-y-4">
-      <section className={PANEL}>
+      <section className={PANEL + ' bg-gradient-to-br from-[#FFFDF8] to-[#F7EBD6]'}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="font-serif text-xl font-bold text-[#2A2014]">Prêts réels</h2>
-            <p className="text-sm text-[#77664D] mt-1">Données Supabase, consultation uniquement. Aucun prêt fictif.</p>
+            <p className="text-[11px] uppercase tracking-widest font-bold text-[#9A6E22]">Portefeuille consultable</p>
+            <h2 className="font-serif text-xl font-bold text-[#2A2014] mt-1">Prêts enregistrés dans Supabase</h2>
+            <p className="text-sm text-[#77664D] mt-1">Consultation autorisée uniquement, montants sources non certifiés.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={SECONDARY} onClick={onRetry}>
@@ -71,64 +86,101 @@ function RealLoanList({ members, loading, data, error, onRetry, onNew, page, onP
       ) : items.length === 0 ? (
         <div className={PANEL + ' text-center py-10'} role="status">
           <Database className="w-9 h-9 mx-auto text-[#B18A4C]" />
-          <h3 className="font-serif text-lg font-bold mt-3">Aucun prêt publié</h3>
-          <p className="text-sm text-[#77664D] mt-2">Aucun historique financier n'est encore disponible dans ce référentiel.</p>
+          <h3 className="font-serif text-lg font-bold mt-3">Aucun prêt visible</h3>
+          <p className="text-sm text-[#77664D] mt-2">Aucun prêt n'est accessible dans le référentiel sélectionné.</p>
         </div>
       ) : (
-        <section className={PANEL}>
-          <div className="space-y-2" role="list" aria-label="Prêts Supabase">
-            {items.map((loan) => (
-              <div role="listitem" key={loan.id} className="rounded-xl border border-[#EBDEC5] bg-[#FBF7EF] p-3 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="font-bold text-sm text-[#2E2112]">{loan.loan_ref || loan.source_ref || 'Référence non attribuée'}</p>
-                  <p className="text-xs text-[#79684E] mt-1">
-                    {byRef.get(loan.member_ref) || 'Membre'} - {loan.member_ref} - {formatUnknown(loan.status)}
-                  </p>
-                  <p className="text-sm font-bold text-[#7D5718] mt-1">
-                    Capital initial : {loan.currency_code === 'EUR'
-                      ? new Intl.NumberFormat('fr-FR', {style:'currency',currency:'EUR'}).format(Number(loan.principal_initial))
-                      : formatUnknown(loan.principal_initial) + ' ' + formatUnknown(loan.currency_code)}
-                  </p>
+        <>
+          <LoanCapitalOverview loans={items} total={total} page={page}/>
+          <section className={PANEL}>
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <h3 className="font-serif text-lg font-bold text-[#2F2111]">Liste des prêts</h3>
+              <span className="text-xs font-semibold text-[#866633]">Lecture seule</span>
+            </div>
+            <div className="grid gap-3" role="list" aria-label="Prêts Supabase">
+              {items.map((loan) => (
+                <div role="listitem" key={loan.id}
+                  className="rounded-2xl border border-[#E6D6B6] bg-gradient-to-br from-[#FFFCF6] to-[#F8EEDD] p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-serif text-base font-bold text-[#2D2112]">
+                      {loan.loan_ref || loan.source_ref || 'Référence non attribuée'}
+                    </p>
+                    <p className="text-xs text-[#79684E] mt-1">
+                      {(byRef.get(loan.member_ref) || 'Membre à identifier') + ' - ' + loan.member_ref}
+                    </p>
+                    <p className="text-sm font-bold text-[#775017] mt-2">Capital initial : {principalLabel(loan)}</p>
+                    <span className="inline-flex mt-2 rounded-full bg-[#F0E2C3] border border-[#E0CAA1] text-[#795A29] text-[11px] font-medium px-2.5 py-1">
+                      {loanStatusLabel(loan.status)}
+                    </span>
+                  </div>
+                  <button type="button" className={SECONDARY}
+                    aria-expanded={selectedLoanId === loan.id}
+                    onClick={() => setSelectedLoanId((previous) => previous === loan.id ? null : loan.id)}>
+                    <Eye className="w-4 h-4 inline mr-1"/> Détail
+                  </button>
                 </div>
-                <button type="button" className={SECONDARY} onClick={() => setSelectedLoanId(loan.id)}>
-                  <Eye className="w-4 h-4 inline mr-1"/> Détail
+              ))}
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-[#77664D]">
+                Page {page + 1}{total === null ? '' : ' - ' + total + ' prêt(s) au total'}
+              </p>
+              <div className="flex gap-2">
+                <button type="button" className={SECONDARY}
+                  onClick={() => {setSelectedLoanId(null); onPageChange(page - 1);}}
+                  disabled={page === 0}>
+                  <ChevronLeft className="w-4 h-4 inline"/> Précédent
+                </button>
+                <button type="button" className={SECONDARY}
+                  onClick={() => {setSelectedLoanId(null); onPageChange(page + 1);}}
+                  disabled={total !== null ? (page + 1) * 12 >= total : items.length < 12}>
+                  Suivant <ChevronRight className="w-4 h-4 inline"/>
                 </button>
               </div>
-            ))}
-          </div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-[#77664D]">
-              Page {page + 1}{total === null ? '' : ' - ' + total + ' prêt(s)'}
-            </p>
-            <div className="flex gap-2">
-              <button type="button" className={SECONDARY} onClick={() => {setSelectedLoanId(null); onPageChange(page - 1);}} disabled={page === 0}>
-                <ChevronLeft className="w-4 h-4 inline"/> Précédent
-              </button>
-              <button type="button" className={SECONDARY} onClick={() => {setSelectedLoanId(null); onPageChange(page + 1);}}
-                disabled={total !== null ? (page + 1) * 12 >= total : items.length < 12}>
-                Suivant <ChevronRight className="w-4 h-4 inline"/>
-              </button>
             </div>
-          </div>
+          </section>
           {selected && (
-            <div role="region" aria-label="Détail du prêt" className="mt-4 rounded-xl border border-[#D9BF8E] bg-[#F6EEDC] p-4 space-y-2">
-              <h3 className="font-serif text-lg font-bold">Détail du prêt {selected.loan_ref || selected.source_ref}</h3>
-              <p className="text-sm">Membre : {selected.member_ref}</p>
-              <p className="text-sm">Date d'octroi : {formatUnknown(selected.granted_on)}</p>
-              <p className="text-sm">Date de décaissement : {formatUnknown(selected.disbursed_on)}</p>
-              <p className="text-sm">Échéance : {formatUnknown(selected.due_on)}</p>
+            <section role="region" aria-label="Détail du prêt" className={PANEL + ' border-[#D2B47C]'}>
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                  <p className="text-xs uppercase tracking-wide text-[#916624] font-semibold">Fiche de consultation</p>
+                  <h3 className="font-serif text-xl font-bold mt-1">
+                    {selected.loan_ref || selected.source_ref || 'Prêt sans référence'}
+                  </h3>
+                </div>
+                <button type="button" className={SECONDARY} onClick={() => setSelectedLoanId(null)}>
+                  Fermer le détail
+                </button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {[
+                  ['Bénéficiaire', (byRef.get(selected.member_ref) || 'À confirmer') + ' - ' + selected.member_ref],
+                  ['Capital initial', principalLabel(selected)],
+                  ['Statut source', loanStatusLabel(selected.status)],
+                  ["Date d'octroi", formatUnknown(selected.granted_on)],
+                  ['Date de décaissement', formatUnknown(selected.disbursed_on)],
+                  ['Échéance', formatUnknown(selected.due_on)],
+                  ['Origine', formatUnknown(selected.source_kind)],
+                  ['Taux mensuel', 'Non certifié - consulter le dossier source']
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-xl bg-[#F7ECD8] border border-[#E6D4B2] p-3">
+                    <p className="text-xs text-[#806B4C]">{label}</p>
+                    <p className="text-sm font-semibold text-[#322513] mt-1">{value}</p>
+                  </div>
+                ))}
+              </div>
               {selected.source_ref === 'P002-26' && (
-                <p className="text-sm text-[#9A421F] font-semibold">
+                <p className="text-sm font-semibold text-[#974923] mt-3">
                   HIST-001 : écart de 0,13 € à rapprocher. Solde non certifié.
                 </p>
               )}
-              <p className="text-xs text-[#7C6648]">
-                Solde remboursé, intérêt encaissé et garanties ne sont pas certifiés dans cette vue.
+              <p className="text-xs text-[#755F40] mt-4">
+                Aucun calcul de capital restant dû ni d'intérêts encaissés : les événements financiers
+                et les règles contractuelles n'ont pas été certifiés. Cette fiche n'autorise aucune écriture.
               </p>
-              <button className={SECONDARY} type="button" onClick={() => setSelectedLoanId(null)}>Fermer le détail</button>
-            </div>
+            </section>
           )}
-        </section>
+        </>
       )}
     </div>
   );
@@ -188,7 +240,7 @@ function RealLoanWizard({ members, loading, error, retry, onBack }) {
           <ArrowLeft className="inline w-4 h-4 mr-1"/> Retour à la liste
         </button>
         <h2 className="font-serif text-xl font-bold text-[#2A2014] mt-3">Préparer un dossier de prêt</h2>
-        <p className="text-sm text-[#79664A] mt-2">Simulation uniquement - aucune demande n'est enregistrée.</p>
+        <p className="text-sm text-[#79664A] mt-2">Simulation non contractuelle - aucune demande n'est enregistrée.</p>
         <div className="grid grid-cols-3 gap-2 mt-4" aria-label="Étapes de préparation">
           {['1. Membre','2. Détails','3. Récapitulatif'].map((label, index) => (
             <div key={label} aria-current={step === index + 1 ? 'step' : undefined}
@@ -202,7 +254,7 @@ function RealLoanWizard({ members, loading, error, retry, onBack }) {
 
       {step === 1 && <section className={PANEL}>
         <h3 className="font-serif text-lg font-bold">Étape 1 - Sélection du membre</h3>
-        <p className="mt-1 text-xs text-[#725D3F]">Recherche dans l'annuaire Supabase réel. Aucun membre présélectionné.</p>
+        <p className="mt-1 text-xs text-[#725D3F]">Recherche dans l'annuaire Supabase autorisé. Aucun membre présélectionné.</p>
         <label className="block mt-4">
           <span className="block text-xs font-semibold mb-1">Rechercher un membre (nom ou référence)</span>
           <div className="relative">
@@ -313,6 +365,7 @@ function RealLoanWizard({ members, loading, error, retry, onBack }) {
               ))}
             </div>
           </section>
+          <LoanProjectionChart rows={simulation}/>
           <div className="mt-5 flex items-center gap-2">
             <Calculator className="w-4 h-4 text-[#A77A2D]"/>
             <h4 className="font-bold text-sm">Projection comparative non contractuelle</h4>
@@ -355,11 +408,11 @@ function RealLoanWizard({ members, loading, error, retry, onBack }) {
 }
 
 /**
- * Production-safe adapter to the existing prototype:
- * Real data never mixes with the three loans from LoansModule.
+ * Single read-only Supabase workspace. Simulation is a local, non-persisted view.
+ * The former demonstration module remains in the codebase as a design reference,
+ * not as a second competing workflow.
  */
-export function LoansWorkspace({ members: demoMembers, onCreateLoan, onGoToDashboard, startCreateKey = 0, supabaseClient = supabase }) {
-  const [mode, setMode] = useState('real');
+export function LoansWorkspace({ onGoToDashboard, startCreateKey = 0, supabaseClient = supabase }) {
   const [section, setSection] = useState('list');
   const [members, setMembers] = useState([]);
   const [memberError, setMemberError] = useState(null);
@@ -374,26 +427,24 @@ export function LoansWorkspace({ members: demoMembers, onCreateLoan, onGoToDashb
 
   useEffect(() => {
     if (startCreateKey > 0) {
-      setMode('real');
       setSection('create');
-      setWizardKey((key)=>key+1);
+      setWizardKey((key) => key + 1);
     }
   }, [startCreateKey]);
 
   useEffect(() => {
-    if (mode !== 'real') return;
     let active = true;
     setMembersLoading(true);
     setMemberError(null);
     listAdminMembers(supabaseClient).then(
       (items) => {if (active) setMembers(items);},
-      (error) => {if (active) {setMembers([]);setMemberError(classifyLoanDataError(error));}}
+      (error) => {if (active) {setMembers([]); setMemberError(classifyLoanDataError(error));}}
     ).finally(() => {if (active) setMembersLoading(false);});
     return () => {active = false;};
-  }, [mode, refreshMembers, supabaseClient]);
+  }, [refreshMembers, supabaseClient]);
 
   useEffect(() => {
-    if (mode !== 'real' || section !== 'list') return;
+    if (section !== 'list') return;
     let active = true;
     setLoansLoading(true);
     setLoanError(null);
@@ -402,72 +453,51 @@ export function LoansWorkspace({ members: demoMembers, onCreateLoan, onGoToDashb
       (error) => {if (active) {setLoans(null); setLoanError(classifyLoanDataError(error));}}
     ).finally(() => {if (active) setLoansLoading(false);});
     return () => {active = false;};
-  }, [mode, section, page, refreshLoans, supabaseClient]);
+  }, [section, page, refreshLoans, supabaseClient]);
 
-  const changeMode = (next) => {
-    setMode(next);
-    setSection('list');
-    setPage(0);
-    setLoans(null);
-    setMemberError(null);
-    setLoanError(null);
-    setWizardKey((k)=>k+1);
-  };
-  const openNew = () => {setWizardKey((k)=>k+1);setSection('create');};
+  const openNew = () => {setWizardKey((key) => key + 1); setSection('create');};
+
   return (
     <div className="w-full min-w-0 space-y-4 text-[#291F12]">
       <section className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-[#98722B]">LES AMIS DU NDJOCKA</p>
           <h1 className="font-serif font-bold text-2xl mt-1">Gestion des prêts</h1>
-          <p className="text-sm text-[#766044] mt-1">Des parcours de consultation et de simulation clairement séparés.</p>
+          <p className="text-sm text-[#766044] mt-1">
+            Une expérience unifiée : consultation sécurisée et simulation indicative sans sauvegarde.
+          </p>
         </div>
-        <button type="button" className={SECONDARY} onClick={onGoToDashboard}><ArrowLeft className="w-4 h-4 inline mr-1"/> Tableau de bord</button>
+        <button type="button" className={SECONDARY} onClick={onGoToDashboard}>
+          <ArrowLeft className="w-4 h-4 inline mr-1"/> Tableau de bord
+        </button>
       </section>
-      <section className={PANEL}>
-        <div className="flex flex-wrap items-center gap-2 justify-between">
-          <div role="group" aria-label="Mode du module Prêts" className="flex flex-wrap gap-2">
-            <button type="button" aria-pressed={mode==='real'} onClick={()=>changeMode('real')}
-              className={mode==='real'?CTA:SECONDARY}>
-              <ShieldCheck className="w-4 h-4 inline mr-1"/> Annuaire réel - lecture seule
-            </button>
-            <button type="button" aria-pressed={mode==='demo'} onClick={()=>changeMode('demo')}
-              className={mode==='demo'?CTA:SECONDARY}>
-              <Coins className="w-4 h-4 inline mr-1"/> Maquette fictive
-            </button>
-          </div>
-          <span className={'text-xs rounded-lg px-3 py-2 border font-semibold ' +
-            (mode==='real'?'text-[#725015] border-[#DFC28A] bg-[#FFF2D6]':'text-[#8D4F1F] border-[#E9C0A2] bg-[#FFF0E5]')}>
-            {mode==='real'?'Lecture seule - aucune opération financière':'Données fictives non persistées'}
-          </span>
-        </div>
-      </section>
-      {mode==='demo' ? (
-        <section aria-label="Maquette fictive des prêts">
-          <div className="rounded-xl border border-[#E4BB96] bg-[#FFF0DE] p-3 mb-4 text-sm text-[#88501E]">
-            <AlertCircle className="w-4 h-4 inline mr-1"/> Les membres M-001 et prêts P-001 sont fictifs.
-            Toute action reste une simulation locale, jamais une écriture Supabase.
-          </div>
-          <LoansModule members={demoMembers} onCreateLoan={onCreateLoan}
-            onGoToDashboard={onGoToDashboard} startCreateKey={0} key="demo"/>
-        </section>
+
+      <LoanDataOrigin local={isLocalRecette} simulated={section === 'create'}/>
+      <nav className="rounded-2xl border border-[#E4D3B2] bg-[#FDFBF6] p-2 flex flex-wrap gap-2" aria-label="Parcours du module Prêts">
+        <button type="button" aria-current={section === 'list' ? 'page' : undefined}
+          className={section === 'list' ? CTA : SECONDARY} onClick={() => setSection('list')}>
+          <ShieldCheck className="w-4 h-4 inline mr-1"/> Consultation Supabase
+        </button>
+        <button type="button" aria-current={section === 'create' ? 'page' : undefined}
+          className={section === 'create' ? CTA : SECONDARY} onClick={openNew}>
+          <Calculator className="w-4 h-4 inline mr-1"/> Préparer un dossier
+        </button>
+      </nav>
+
+      {section === 'list' ? (
+        <RealLoanList members={members} loading={loansLoading} data={loans} error={loanError}
+          onRetry={() => setRefreshLoans((key) => key + 1)} onNew={openNew}
+          page={page} onPageChange={setPage}/>
       ) : (
-        <>
-          {section==='list' ? (
-            <RealLoanList members={members} loading={loansLoading} data={loans} error={loanError}
-              onRetry={()=>setRefreshLoans((k)=>k+1)} onNew={openNew}
-              page={page} onPageChange={setPage}/>
-          ) : (
-            <RealLoanWizard key={wizardKey} members={members} loading={membersLoading} error={memberError}
-              retry={()=>setRefreshMembers((k)=>k+1)} onBack={()=>setSection('list')}/>
-          )}
-          <div className="flex items-start gap-2 text-xs text-[#766348] px-1">
-            <BookUser className="w-4 h-4 shrink-0"/>
-            Les membres sont chargés depuis Supabase avec les droits de ton compte administrateur.
-            L'annuaire ne prouve pas l'éligibilité à un prêt.
-          </div>
-        </>
+        <RealLoanWizard key={wizardKey} members={members} loading={membersLoading} error={memberError}
+          retry={() => setRefreshMembers((key) => key + 1)} onBack={() => setSection('list')}/>
       )}
+
+      <div className="flex items-start gap-2 text-xs text-[#766348] px-1">
+        <BookUser className="w-4 h-4 shrink-0"/>
+        Les bénéficiaires et prêts consultés viennent de Supabase sous contrôle RLS.
+        L'annuaire ne prouve pas l'éligibilité. Les graphiques de simulation ne sont pas des écritures financières.
+      </div>
     </div>
   );
 }
