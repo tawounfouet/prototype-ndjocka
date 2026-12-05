@@ -22,9 +22,11 @@ docker run --rm -d \
   postgres:17-alpine >/dev/null
 
 ready=0
-for i in $(seq 1 45); do
-  # pg_isready can report ready before POSTGRES_DB is created during initialization.
-  if docker exec "$container" psql -X -U postgres -d "$db" -v ON_ERROR_STOP=1 -Atqc "SELECT 1" >/dev/null 2>&1; then
+for i in $(seq 1 60); do
+  # PostgreSQL's one-time init process briefly starts, then stops the server.
+  # Wait for the init-complete marker to avoid SELECT racing that shutdown.
+  if docker logs "$container" 2>&1 | grep -q 'PostgreSQL init process complete; ready for start up.' &&
+     docker exec "$container" psql -X -U postgres -d "$db" -v ON_ERROR_STOP=1 -Atqc "SELECT 1" >/dev/null 2>&1; then
     ready=1
     break
   fi
@@ -32,6 +34,7 @@ for i in $(seq 1 45); do
 done
 if [ "$ready" != 1 ]; then
   echo "Local Postgres container not ready; no Supabase changes were made." >&2
+  docker logs --tail 60 "$container" >&2 || true
   exit 1
 fi
 
