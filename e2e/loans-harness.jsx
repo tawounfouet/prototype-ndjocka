@@ -18,7 +18,23 @@ const loanFixtures = [
     member_ref: 'M002-26', principal_initial: '500.00', currency_code: 'EUR',
     status: 'approved_not_disbursed', granted_on: null, due_on: null, source_kind: 'fixture' }
 ];
-const exposeLoans = new URLSearchParams(window.location.search).get('fixture') === 'loans';
+const fixture = new URLSearchParams(window.location.search).get('fixture');
+const exposeLoans = Boolean(fixture?.startsWith('loans'));
+const fixtureLoans = loanFixtures.map((loan, index) => {
+  if (index !== 0) return loan;
+  if (fixture === 'loans-rate') return { ...loan, monthly_rate_fraction: '0.05' };
+  if (fixture === 'loans-settled') return { ...loan, status: 'settled' };
+  if (fixture === 'loans-orphan') return { ...loan, member_ref: 'UNLISTED-26' };
+  if (fixture === 'loans-dates') return {
+    ...loan, granted_on: '2026-12-01',
+    disbursed_on: '2026-12-03', due_on: '2027-01-03',
+    created_at: '2026-11-30T09:00:00Z'
+  };
+  if (fixture === 'loans-invalid') return {
+    ...loan, principal_initial: 'oops', currency_code: 'EUR'
+  };
+  return loan;
+});
 
 const syntheticClient = {
   from(table) {
@@ -34,7 +50,7 @@ const syntheticClient = {
               async range() {
                 if (table !== 'ndjocka_loans') throw new Error('Bad table');
                 return exposeLoans
-                  ? { data: loanFixtures, error: null, count: loanFixtures.length }
+                  ? { data: fixtureLoans, error: null, count: fixtureLoans.length }
                   : { data: null, error: { code:'PGRST205', status:404,
                       message:'test: table intentionally absent' }, count:null };
               }
