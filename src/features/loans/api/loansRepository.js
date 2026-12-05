@@ -73,3 +73,18 @@ export async function listLoanSummaries(client, { page = 0, pageSize = 12 } = {}
 }
 
 // Do not expose a create/update/delete helper: loan writes remain NO-GO.
+
+// Synthetic identities reside in a separate table; the real directory stays at 23 rows.
+// This query uses the same admin-only RLS context as ndjocka_loans.
+export async function listRecetteMembers(client) {
+  requireClient(client);
+  const { data, error } = await client.from('ndjocka_recette_members')
+    .select('member_ref,display_name').order('member_ref', { ascending: true }).limit(10);
+  if (error) throw error;
+  return (data ?? []).map(row => ({
+    memberRef: row.member_ref,
+    displayName: row.display_name,
+    associationFunction: 'Recette fictive',
+    isSynthetic: true
+  }));
+}

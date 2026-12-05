@@ -3,9 +3,10 @@ import { AlertCircle, ArrowLeft, ArrowRight, BookUser, Calculator, ChevronLeft, 
 import { supabase, isLocalRecette } from '../../lib/supabase';
 import { loanStatusLabel } from './lib/loanInsights';
 import { LoanCapitalOverview, LoanDataOrigin, LoanProjectionChart } from './components/LoanVisuals';
+import { classifyVisibleLoanSet } from './lib/loanProvenance';
 import { LoanDetailView } from './components/LoanDetailView';
 import { LoanEligibilityReview, createEmptyLoanReview } from './components/LoanEligibilityReview';
-import { classifyLoanDataError, listAdminMembers, listLoanSummaries } from './api/loansRepository';
+import { classifyLoanDataError, listAdminMembers, listLoanSummaries, listRecetteMembers } from './api/loansRepository';
 import { buildReferenceProjection, formatCents, parseEuroCents, parsePercentBasisPoints, validIsoDate } from './domain/referenceProjection';
 
 const PANEL = 'bg-[#FDFBF6] rounded-2xl border border-[#E4D3B2] shadow-sm p-4 sm:p-6';
@@ -380,6 +381,7 @@ function RealLoanWizard({ members, loading, error, retry, onBack }) {
 export function LoansWorkspace({ onGoToDashboard, startCreateKey = 0, supabaseClient = supabase }) {
   const [section, setSection] = useState('list');
   const [members, setMembers] = useState([]);
+  const [recetteMembers, setRecetteMembers] = useState([]);
   const [memberError, setMemberError] = useState(null);
   const [membersLoading, setMembersLoading] = useState(false);
   const [loans, setLoans] = useState(null);
@@ -420,6 +422,21 @@ export function LoansWorkspace({ onGoToDashboard, startCreateKey = 0, supabaseCl
     return () => {active = false;};
   }, [section, page, refreshLoans, supabaseClient]);
 
+  // Resolve only the synthetic loan labels from the isolated RLS-protected table.
+  // Missing table / insufficient permission never falls back to private real-member data.
+  useEffect(() => {
+    if (classifyVisibleLoanSet(loans?.items ?? []) !== 'hosted_synthetic') {
+      setRecetteMembers([]);
+      return;
+    }
+    let active = true;
+    listRecetteMembers(supabaseClient).then(
+      (items) => {if (active) setRecetteMembers(items);},
+      () => {if (active) setRecetteMembers([]);}
+    );
+    return () => {active = false;};
+  }, [loans, supabaseClient]);
+
   const openNew = () => {setWizardKey((key) => key + 1); setSection('create');};
 
   return (
@@ -437,7 +454,8 @@ export function LoansWorkspace({ onGoToDashboard, startCreateKey = 0, supabaseCl
         </button>
       </section>
 
-      <LoanDataOrigin local={isLocalRecette} simulated={section === 'create'}/>
+      <LoanDataOrigin local={isLocalRecette} simulated={section === 'create'}
+        origin={classifyVisibleLoanSet(loans?.items ?? [])}/>
       <nav className="rounded-2xl border border-[#E4D3B2] bg-[#FDFBF6] p-2 flex flex-wrap gap-2" aria-label="Parcours du module Prêts">
         <button type="button" aria-current={section === 'list' ? 'page' : undefined}
           className={section === 'list' ? CTA : SECONDARY} onClick={() => setSection('list')}>
@@ -450,7 +468,7 @@ export function LoansWorkspace({ onGoToDashboard, startCreateKey = 0, supabaseCl
       </nav>
 
       {section === 'list' ? (
-        <RealLoanList members={members} loading={loansLoading} data={loans} error={loanError}
+        <RealLoanList members={[...members, ...recetteMembers]} loading={loansLoading} data={loans} error={loanError}
           onRetry={() => setRefreshLoans((key) => key + 1)} onNew={openNew}
           page={page} onPageChange={setPage}/>
       ) : (
