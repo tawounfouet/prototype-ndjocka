@@ -25,7 +25,7 @@ export function aggregateVisibleLoans(loans = []) {
     }
     totalCents += cents;
     valid.push({
-      ref: String(loan.loan_ref || loan.source_ref || 'Référence inconnue'),
+      loanLabel: String(loan.loan_ref || loan.source_ref || 'Référence inconnue'),
       amount: cents / 100
     });
   }
