@@ -1,7 +1,7 @@
 name: Frontend CI
 on:
   push:
-    branches: [main, feat/loans-vsl01-vsl03-readonly, feat/supabase-auth-shadcn]
+    branches: [main, feat/loans-vsl01-vsl03-readonly, feat/supabase-auth-shadcn, feat/loans-qualification-and-local-recette]
   pull_request:
     branches: [main]
 permissions:
@@ -21,3 +21,9 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e -- --project=chromium --project=mobile-chromium --project=webkit
+  db-recette:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate loan schema and RLS in disposable PostgreSQL
+        run: bash scripts/recette-loans-local.sh
