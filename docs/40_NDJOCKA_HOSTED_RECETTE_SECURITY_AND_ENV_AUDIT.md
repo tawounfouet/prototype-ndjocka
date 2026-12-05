@@ -1,3 +1,5 @@
+**Mise à jour 05/12/2026 :** Étape de recette antérieure, avec jeux synthétiques hébergés. Depuis la nouvelle demande du commanditaire, les 43 prêts et 39 remboursements du classeur sont importés en lecture seule, et les 5 lignes fictives hébergées ont été supprimées. Voir le [document 43](43_NDJOCKA_IMPORT_HISTORIQUE_EXCEL_2026_SOURCE_READONLY.md). Les règles de finance restent NO-GO.
+
 # 40 - NDJOCKA | Audit sécurité et isolation sur Supabase Free
 
 **Date :** 2026-12-05
