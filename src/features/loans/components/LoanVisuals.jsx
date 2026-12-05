@@ -84,7 +84,7 @@ export function LoanCapitalOverview({ loans = [], total = null, page = 0 }) {
                 </defs>
                 <CartesianGrid stroke="#EFE5D2" strokeDasharray="3 3" horizontal={false}/>
                 <XAxis type="number" tick={{fill:'#715D3C',fontSize:11}} tickFormatter={euro}/>
-                <YAxis type="category" dataKey="ref" width={115} tick={{fill:'#634D30',fontSize:10}}/>
+                <YAxis type="category" dataKey="loanLabel" width={115} tick={{fill:'#634D30',fontSize:10}}/>
                 <Tooltip formatter={(value) => [euro(Number(value)), 'Capital initial EUR']}
                   contentStyle={{backgroundColor:'#1C1712',borderColor:'#D4A441',color:'#FBF6EA',borderRadius:8}}/>
                 <Bar dataKey="amount" fill="url(#ndCapitalGold)" radius={[0,6,6,0]} maxBarSize={24}/>
