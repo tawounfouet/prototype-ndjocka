@@ -31,12 +31,14 @@ BEGIN;
 -- This replacement ONLY allows an ephemeral synthetic Postgres container.
 DO $ndjocka_activation_guard$
 BEGIN
-  IF current_database() <> 'ndjocka_loans_recette'
-     OR to_regclass('public.ndjocka_recette_only_sentinel') IS NULL
-     OR (SELECT count(*) FROM public.ndjocka_recette_only_sentinel) <> 1
-  THEN
-    RAISE EXCEPTION
-      'NDJOCKA NO-GO: test SQL allowed only in isolated ndjocka_loans_recette with synthetic bootstrap';
+  IF current_database() <> 'ndjocka_loans_recette' THEN
+    RAISE EXCEPTION 'NDJOCKA NO-GO: wrong database for sandbox SQL';
+  END IF;
+  IF to_regclass('public.ndjocka_recette_only_sentinel') IS NULL THEN
+    RAISE EXCEPTION 'NDJOCKA NO-GO: synthetic bootstrap marker missing';
+  END IF;
+  IF (SELECT count(*) FROM public.ndjocka_recette_only_sentinel) <> 1 THEN
+    RAISE EXCEPTION 'NDJOCKA NO-GO: invalid sandbox sentinel';
   END IF;
 END;
 $ndjocka_activation_guard$;
