@@ -248,6 +248,8 @@ test('P2 - la recette hébergée indique explicitement les prêts fictifs et con
   await expect(page.getByText('RECETTE HÉBERGÉE - DONNÉES FICTIVES')).toBeVisible();
   await expect(page.getByText(/Les prêts TEST-LOAN sont synthétiques/)).toBeVisible();
   await expect(page.getByRole('button', {name:'Détail'})).toHaveCount(2);
+  await expect(page.getByText('Test Alpha').first()).toBeVisible();
+  await expect(page.getByText('Test Beta').first()).toBeVisible();
   await page.getByRole('button', {name:'Détail'}).first().click();
   await expect(page.getByRole('region', {name:'Détail du prêt'})).toBeVisible();
   await expect(page.getByText(/Aucun calcul de capital restant dû/)).toBeVisible();

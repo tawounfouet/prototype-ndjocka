@@ -50,6 +50,13 @@ const syntheticClient = {
           order() {
             return {
               async limit() {
+                if (table === 'ndjocka_recette_members') {
+                  return { data: [
+                    {member_ref:'M001-99',display_name:'Test Alpha'},
+                    {member_ref:'M002-99',display_name:'Test Beta'},
+                    {member_ref:'M003-99',display_name:'Test Gamma'}
+                  ], error:null };
+                }
                 if (table !== 'ndjocka_members') throw new Error('Bad table');
                 return { data: syntheticMembers, error: null };
               },

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
-  memberOption, listAdminMembers, listLoanSummaries, classifyLoanDataError
+  memberOption, listAdminMembers, listLoanSummaries, listRecetteMembers, classifyLoanDataError
 } from './loansRepository';
 
 describe('adaptateurs de lecture seule', () => {
@@ -53,5 +53,20 @@ describe('adaptateurs de lecture seule', () => {
   it('ne permet pas de pagination illimitée ni de client absent', async () => {
     await expect(listLoanSummaries(null)).rejects.toThrow();
     await expect(listLoanSummaries({}, { pageSize: 1000 })).rejects.toThrow();
+  });
+  it('lit les identités fictives depuis une table distincte sans modifier l annuaire', async () => {
+    const limit = vi.fn(async () => ({
+      data: [{member_ref: 'M001-99',display_name:'Test Alpha'}],error:null
+    }));
+    const order = vi.fn(() => ({limit}));
+    const select = vi.fn(() => ({order}));
+    const from = vi.fn(() => ({select}));
+    const result = await listRecetteMembers({from});
+    expect(from).toHaveBeenCalledWith('ndjocka_recette_members');
+    expect(select).toHaveBeenCalledWith('member_ref,display_name');
+    expect(result).toEqual([{
+      memberRef:'M001-99', displayName:'Test Alpha',
+      associationFunction:'Recette fictive',isSynthetic:true
+    }]);
   });
 });
