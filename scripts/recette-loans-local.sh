@@ -23,7 +23,8 @@ docker run --rm -d \
 
 ready=0
 for i in $(seq 1 45); do
-  if docker exec "$container" pg_isready -U postgres -d "$db" >/dev/null 2>&1; then
+  # pg_isready can report ready before POSTGRES_DB is created during initialization.
+  if docker exec "$container" psql -X -U postgres -d "$db" -v ON_ERROR_STOP=1 -Atqc "SELECT 1" >/dev/null 2>&1; then
     ready=1
     break
   fi
