@@ -35,4 +35,6 @@ psql_file supabase/recette/shared/10_additive_readonly_recette.sql
 psql_file supabase/recette/shared/15_loans_member_ref_index.sql
 psql_file supabase/recette/shared/20_verify_readonly_recette.sql
 psql_file supabase/recette/shared/30_ci_roles.sql
-echo "PASS: same-DB additive schema, original 23/8 untouched, test 3/2 RLS"
+psql_file supabase/recette/historical/20_create_historical_source_readonly.sql
+psql_file supabase/recette/historical/30_ci_source_rls.sql
+echo "PASS: free-project baseline + historical-source read-only SQL and RLS local"
