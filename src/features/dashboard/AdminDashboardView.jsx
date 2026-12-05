@@ -153,6 +153,7 @@ const AdminDashboardView = ({
       </nav>
 
       <SidebarUtilities
+        allowDemo={isLocalRecette}
         onCreateLoan={openLoanCreator}
         onRecordContribution={() => {
           onOpenModal('cotisation');
@@ -336,8 +337,14 @@ const AdminDashboardView = ({
               onCreateLoan={onCreateLoan}
               onGoToDashboard={() => setActiveTab('dashboard')}
             />
-          ) : activeTab === 'parametres' ? (
+          ) : activeTab === 'parametres' && isLocalRecette ? (
             <SettingsModule />
+          ) : !isLocalRecette ? (
+            <section role="status" className="rounded-2xl border border-[#E4D3B2] bg-[#FDFBF6] p-6 text-sm text-[#765D39]">
+              Ce module n'est pas encore connecté aux données réelles de l'association.
+              Les maquettes fictives sont uniquement disponibles en développement local.
+              Les parcours Membres et Prêts utilisent les données sources Supabase en lecture seule.
+            </section>
           ) : (
             /* Vue secondaire interactive pour les autres onglets du menu */
             <div className="bg-[#FDFBF6] border border-[#E4D3B2] rounded-2xl p-5 shadow-xs space-y-4">
