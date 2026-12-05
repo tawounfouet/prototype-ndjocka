@@ -21,6 +21,19 @@ const loanFixtures = [
 const fixture = new URLSearchParams(window.location.search).get('fixture');
 const exposeLoans = Boolean(fixture?.startsWith('loans'));
 const fixtureLoans = loanFixtures.map((loan, index) => {
+  if (fixture === 'loans-history') return {
+    ...loan,
+    loan_ref: index === 0 ? 'P002-26' : 'P003-26',
+    member_ref: index === 0 ? 'M019-26' : 'M002-26',
+    principal_initial: index === 0 ? '52.50' : '3000.00',
+    status: 'source_only',
+    source_kind: 'historical',
+    source_ref: index === 0 ? 'P002-26' : 'P003-26',
+    source_status: index === 0 ? 'SOLDÉ' : 'OUVERT',
+    source_loan_on: '2026-01-01',
+    source_repaid_control_cents: index === 0 ? 5263 : 300000,
+    source_balance_control_cents: 0
+  };
   if (fixture === 'loans-hosted') return {
     ...loan,
     member_ref: 'M' + String(index + 1).padStart(3, '0') + '-99',
@@ -44,6 +57,20 @@ const fixtureLoans = loanFixtures.map((loan, index) => {
 
 const syntheticClient = {
   from(table) {
+    if (table === 'ndjocka_historical_repayments') {
+      return {select() {
+        return {eq() {
+          return {order() {
+            return {async limit() {
+              return {data: fixture === 'loans-history' ? [{
+                repayment_ref:'R001-26',loan_ref:'P002-26',source_paid_on:'2026-03-01',
+                principal_amount:'52.63',source_control:'OK',source_kind:'historical'
+              }] : [],error:null};
+            }};
+          }};
+        }};
+      }};
+    }
     return {
       select() {
         return {
@@ -61,7 +88,7 @@ const syntheticClient = {
                 return { data: syntheticMembers, error: null };
               },
               async range() {
-                if (table !== 'ndjocka_loans') throw new Error('Bad table');
+                if (table !== 'ndjocka_historical_loans') throw new Error('Bad table');
                 return exposeLoans
                   ? { data: fixtureLoans, error: null, count: fixtureLoans.length }
                   : { data: null, error: { code:'PGRST205', status:404,

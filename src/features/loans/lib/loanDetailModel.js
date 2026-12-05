@@ -57,6 +57,18 @@ export function sourceMoney(principal, currency) {
   }
 }
 
+export function sourceCentsMoney(cents) {
+  if (cents === null || cents === undefined || !/^\\d+$/.test(String(cents))) {
+    return missingField();
+  }
+  const amount = Number(cents) / 100;
+  if (!Number.isSafeInteger(Number(cents))) return missingField();
+  return sourceField(cents, new Intl.NumberFormat('fr-FR', {
+    style: 'currency', currency: 'EUR', minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(amount));
+}
+
 export function unsupportedField(note) {
   return {
     value: UNAVAILABLE,
@@ -81,6 +93,9 @@ export function buildLoanDetailModel(loan, members = []) {
     status: sourceField(loan.status, loanStatusLabel(loan.status)),
     sourceStatus: sourceField(loan.source_status),
     grantedOn: sourceField(loan.granted_on),
+    sourceLoanOn: sourceField(loan.source_loan_on),
+    sourceRepaidControl: sourceCentsMoney(loan.source_repaid_control_cents),
+    sourceBalanceControl: sourceCentsMoney(loan.source_balance_control_cents),
     disbursedOn: sourceField(loan.disbursed_on),
     dueOn: sourceField(loan.due_on),
     sourceKind: sourceField(loan.source_kind),

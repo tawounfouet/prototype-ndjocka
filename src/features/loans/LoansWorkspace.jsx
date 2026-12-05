@@ -6,7 +6,7 @@ import { LoanCapitalOverview, LoanDataOrigin, LoanProjectionChart } from './comp
 import { classifyVisibleLoanSet } from './lib/loanProvenance';
 import { LoanDetailView } from './components/LoanDetailView';
 import { LoanEligibilityReview, createEmptyLoanReview } from './components/LoanEligibilityReview';
-import { classifyLoanDataError, listAdminMembers, listLoanSummaries, listRecetteMembers } from './api/loansRepository';
+import { classifyLoanDataError, listAdminMembers, listLoanSummaries, listRecetteMembers, listHistoricalRepayments } from './api/loansRepository';
 import { buildReferenceProjection, formatCents, parseEuroCents, parsePercentBasisPoints, validIsoDate } from './domain/referenceProjection';
 
 const PANEL = 'bg-[#FDFBF6] rounded-2xl border border-[#E4D3B2] shadow-sm p-4 sm:p-6';
@@ -50,7 +50,30 @@ function principalLabel(loan) {
   }).format(Number(loan.principal_initial));
 }
 
-function RealLoanList({ members, loading, data, error, onRetry, onNew, page, onPageChange }) {
+function LoanDetailWithSourceRepayments({loan, members, onBack, onPrepareSimulation, supabaseClient}) {
+  const [repayments, setRepayments] = useState([]);
+  const [repaymentsLoading, setRepaymentsLoading] = useState(false);
+  const [repaymentsError, setRepaymentsError] = useState(null);
+
+  useEffect(() => {
+    if (loan?.source_kind !== 'historical') return;
+    let active = true;
+    setRepaymentsLoading(true);
+    setRepaymentsError(null);
+    listHistoricalRepayments(supabaseClient, loan.loan_ref).then(
+      (rows) => {if (active) setRepayments(rows);},
+      (error) => {if (active) setRepaymentsError(classifyLoanDataError(error));}
+    ).finally(() => {if (active) setRepaymentsLoading(false);});
+    return () => {active = false;};
+  }, [loan, supabaseClient]);
+
+  return <LoanDetailView loan={loan} members={members}
+    onBack={onBack} onPrepareSimulation={onPrepareSimulation}
+    repayments={repayments} repaymentsLoading={repaymentsLoading}
+    repaymentsError={repaymentsError}/>;
+}
+
+function RealLoanList({ members, loading, data, error, onRetry, onNew, page, onPageChange, supabaseClient }) {
   const [selectedLoanId, setSelectedLoanId] = useState(null);
   const items = data?.items ?? [];
   const selected = items.find((loan) => loan.id === selectedLoanId) ?? null;
@@ -58,7 +81,8 @@ function RealLoanList({ members, loading, data, error, onRetry, onNew, page, onP
   const total = data?.total ?? null;
 
   if (selected) {
-    return <LoanDetailView
+    return <LoanDetailWithSourceRepayments
+      supabaseClient={supabaseClient}
       loan={selected}
       members={members}
       onBack={() => setSelectedLoanId(null)}
@@ -72,8 +96,8 @@ function RealLoanList({ members, loading, data, error, onRetry, onNew, page, onP
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <p className="text-[11px] uppercase tracking-widest font-bold text-[#9A6E22]">Portefeuille consultable</p>
-            <h2 className="font-serif text-xl font-bold text-[#2A2014] mt-1">Prêts enregistrés dans Supabase</h2>
-            <p className="text-sm text-[#77664D] mt-1">Consultation autorisée uniquement, montants sources non certifiés.</p>
+            <h2 className="font-serif text-xl font-bold text-[#2A2014] mt-1">Prêts historiques du classeur Excel 2026</h2>
+            <p className="text-sm text-[#77664D] mt-1">43 prêts saisis dans le classeur du commanditaire. Montants et statuts source non certifiés, lecture seule.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={SECONDARY} onClick={onRetry}>
@@ -93,7 +117,7 @@ function RealLoanList({ members, loading, data, error, onRetry, onNew, page, onP
       ) : items.length === 0 ? (
         <div className={PANEL + ' text-center py-10'} role="status">
           <Database className="w-9 h-9 mx-auto text-[#B18A4C]" />
-          <h3 className="font-serif text-lg font-bold mt-3">Aucun prêt visible</h3>
+          <h3 className="font-serif text-lg font-bold mt-3">Aucun prêt historique visible</h3>
           <p className="text-sm text-[#77664D] mt-2">Aucun prêt n'est accessible dans le référentiel sélectionné.</p>
         </div>
       ) : (
@@ -470,7 +494,7 @@ export function LoansWorkspace({ onGoToDashboard, startCreateKey = 0, supabaseCl
       {section === 'list' ? (
         <RealLoanList members={[...members, ...recetteMembers]} loading={loansLoading} data={loans} error={loanError}
           onRetry={() => setRefreshLoans((key) => key + 1)} onNew={openNew}
-          page={page} onPageChange={setPage}/>
+          page={page} onPageChange={setPage} supabaseClient={supabaseClient}/>
       ) : (
         <RealLoanWizard key={wizardKey} members={members} loading={membersLoading} error={memberError}
           retry={() => setRefreshMembers((key) => key + 1)} onBack={() => setSection('list')}/>
@@ -478,7 +502,7 @@ export function LoansWorkspace({ onGoToDashboard, startCreateKey = 0, supabaseCl
 
       <div className="flex items-start gap-2 text-xs text-[#766348] px-1">
         <BookUser className="w-4 h-4 shrink-0"/>
-        Les bénéficiaires et prêts consultés viennent de Supabase sous contrôle RLS.
+        Les 23 membres existants et les prêts historiques du classeur sont consultés dans Supabase sous RLS.
         L'annuaire ne prouve pas l'éligibilité. Les graphiques de simulation ne sont pas des écritures financières.
       </div>
     </div>
