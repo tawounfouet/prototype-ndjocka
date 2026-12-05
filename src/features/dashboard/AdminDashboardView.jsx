@@ -6,11 +6,13 @@ import { formatEuro } from "../../shared/lib/money";
 import { NdjockaLogo } from "../../shared/ui/NdjockaLogo";
 import { SidebarUtilities } from "./SidebarUtilities";
 import { OperationIcon } from "../../shared/ui/OperationIcon";
-import { LoansModule } from "../loans/LoansModule";
+import { LoansWorkspace } from "../loans/LoansWorkspace";
 import { MembersModule } from "../members/MembersModule";
+import { MembersImportedDirectory } from "../members/MembersImportedDirectory";
 import { SettingsModule } from "../settings/SettingsModule";
 import { CustomCaisseTooltip } from "./CustomCaisseTooltip";
 import { DashboardOverview } from './DashboardOverview';
+import { isLocalRecette } from '../../lib/supabase';
 
 const AdminDashboardView = ({
   operations,
@@ -21,12 +23,15 @@ const AdminDashboardView = ({
   onOpenModal,
   activeTab,
   setActiveTab,
+  onSignOut,
+  authenticatedEmail,
   compact = false
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profilePanel, setProfilePanel] = useState(null);
+  const [memberMode, setMemberMode] = useState('source');
   const [createLoanKey, setCreateLoanKey] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -253,7 +258,7 @@ const AdminDashboardView = ({
                 <span className="w-9 h-9 rounded-full bg-[#76521A] text-[#FCE7A2] flex items-center justify-center font-serif font-bold text-xs">AD</span>
                 <span className="hidden sm:block leading-tight text-left">
                   <span className="block text-[13px] font-bold text-[#231B11]">Administrateur</span>
-                  <span className="block text-[11px] text-[#78654A]">Compte de démonstration</span>
+                  <span className="block text-[11px] text-[#78654A] max-w-[190px] truncate" title={authenticatedEmail || ""}>{authenticatedEmail || "Compte de démonstration"}</span>
                 </span>
                 <ChevronDown className="w-4 h-4 text-[#6B5A42]" />
               </button>
@@ -267,6 +272,12 @@ const AdminDashboardView = ({
                     <button key={key} type="button" onClick={() => { setProfilePanel(key); setProfileOpen(false); }} className="block text-left w-full rounded-lg px-3 py-2 hover:bg-[#F3E7CE]">{label}</button>
                   ))}
                   <a href="?espace=membre" className="block rounded-lg px-3 py-2 hover:bg-[#F3E7CE] border-t border-[#E8D8B8]">Aperçu de l'espace membre</a>
+                  {onSignOut && (
+                    <button type="button" onClick={() => { setProfileOpen(false); void onSignOut(); }}
+                      className="block text-left w-full rounded-lg px-3 py-2 hover:bg-[#FDEBDD] text-[#8F3F25] border-t border-[#E8D8B8]">
+                      Se déconnecter
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -275,6 +286,11 @@ const AdminDashboardView = ({
 
         {/* Contenu Principal */}
         <main className="p-4 sm:p-5 space-y-4 flex-1">
+          {activeTab !== 'prets' && activeTab !== 'membres' && activeTab !== 'parametres' && (
+            <div role="note" className="rounded-xl bg-[#FFF1D8] border border-[#DFC28A] px-4 py-3 text-xs font-semibold text-[#76501F]">
+              {isLocalRecette ? 'RECETTE LOCALE - ' : ''}MODE MAQUETTE - Les KPI et opérations de cette vue sont simulés, pas calculés depuis Supabase.
+            </div>
+          )}
           {activeTab === 'dashboard' ? (
             <DashboardOverview
               operations={operations}
@@ -282,13 +298,36 @@ const AdminDashboardView = ({
               onCreateLoan={openLoanCreator}
             />
           ) : activeTab === 'membres' ? (
-            <MembersModule
-              members={members}
-              onAddMember={onAddMember}
-              onUpdateMember={onUpdateMember}
-            />
+            <section className="space-y-3">
+              <div role="group" aria-label="Source des fiches de membres"
+                className="flex flex-wrap gap-2 bg-[#FDFBF6] border border-[#E4D3B2] rounded-xl p-2">
+                <button type="button" aria-pressed={memberMode === 'source'}
+                  onClick={() => setMemberMode('source')}
+                  className={memberMode === 'source'
+                    ? 'rounded-lg bg-[#C8973A] text-[#281908] text-xs font-bold px-4 py-2'
+                    : 'rounded-lg bg-[#F4E9D1] text-[#594323] text-xs px-4 py-2 hover:bg-[#ECD9B2]'}>
+                  Annuaire Supabase (lecture seule)
+                </button>
+                <button type="button" aria-pressed={memberMode === 'demo'}
+                  onClick={() => setMemberMode('demo')}
+                  className={memberMode === 'demo'
+                    ? 'rounded-lg bg-[#C8973A] text-[#281908] text-xs font-bold px-4 py-2'
+                    : 'rounded-lg bg-[#F4E9D1] text-[#594323] text-xs px-4 py-2 hover:bg-[#ECD9B2]'}>
+                  Maquette fictive
+                </button>
+              </div>
+              {memberMode === 'source' ? (
+                <MembersImportedDirectory />
+              ) : (
+                <MembersModule
+                  members={members}
+                  onAddMember={onAddMember}
+                  onUpdateMember={onUpdateMember}
+                />
+              )}
+            </section>
           ) : activeTab === 'prets' ? (
-            <LoansModule
+            <LoansWorkspace
               startCreateKey={createLoanKey}
               members={members}
               onCreateLoan={onCreateLoan}
