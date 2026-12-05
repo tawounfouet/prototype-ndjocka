@@ -12,6 +12,7 @@ import { MembersImportedDirectory } from "../members/MembersImportedDirectory";
 import { SettingsModule } from "../settings/SettingsModule";
 import { CustomCaisseTooltip } from "./CustomCaisseTooltip";
 import { DashboardOverview } from './DashboardOverview';
+import { HistoricalExcelDashboard } from './HistoricalExcelDashboard';
 import { isLocalRecette } from '../../lib/supabase';
 
 const AdminDashboardView = ({
@@ -286,17 +287,17 @@ const AdminDashboardView = ({
 
         {/* Contenu Principal */}
         <main className="p-4 sm:p-5 space-y-4 flex-1">
-          {activeTab !== 'prets' && activeTab !== 'membres' && activeTab !== 'parametres' && (
+          {isLocalRecette && activeTab !== 'prets' && activeTab !== 'membres' && activeTab !== 'parametres' && (
             <div role="note" className="rounded-xl bg-[#FFF1D8] border border-[#DFC28A] px-4 py-3 text-xs font-semibold text-[#76501F]">
               {isLocalRecette ? 'RECETTE LOCALE - ' : ''}MODE MAQUETTE - Les KPI et opérations de cette vue sont simulés, pas calculés depuis Supabase.
             </div>
           )}
           {activeTab === 'dashboard' ? (
-            <DashboardOverview
+            isLocalRecette ? <DashboardOverview
               operations={operations}
               onOpenModal={onOpenModal}
               onCreateLoan={openLoanCreator}
-            />
+            /> : <HistoricalExcelDashboard onOpenLoans={() => setActiveTab('prets')}/>
           ) : activeTab === 'membres' ? (
             <section className="space-y-3">
               <div role="group" aria-label="Source des fiches de membres"
@@ -308,15 +309,17 @@ const AdminDashboardView = ({
                     : 'rounded-lg bg-[#F4E9D1] text-[#594323] text-xs px-4 py-2 hover:bg-[#ECD9B2]'}>
                   Annuaire Supabase (lecture seule)
                 </button>
-                <button type="button" aria-pressed={memberMode === 'demo'}
-                  onClick={() => setMemberMode('demo')}
-                  className={memberMode === 'demo'
-                    ? 'rounded-lg bg-[#C8973A] text-[#281908] text-xs font-bold px-4 py-2'
-                    : 'rounded-lg bg-[#F4E9D1] text-[#594323] text-xs px-4 py-2 hover:bg-[#ECD9B2]'}>
-                  Maquette fictive
-                </button>
+                {isLocalRecette && (
+                  <button type="button" aria-pressed={memberMode === 'demo'}
+                    onClick={() => setMemberMode('demo')}
+                    className={memberMode === 'demo'
+                      ? 'rounded-lg bg-[#C8973A] text-[#281908] text-xs font-bold px-4 py-2'
+                      : 'rounded-lg bg-[#F4E9D1] text-[#594323] text-xs px-4 py-2 hover:bg-[#ECD9B2]'}>
+                    Maquette fictive
+                  </button>
+                )}
               </div>
-              {memberMode === 'source' ? (
+              {memberMode === 'source' || !isLocalRecette ? (
                 <MembersImportedDirectory />
               ) : (
                 <MembersModule
