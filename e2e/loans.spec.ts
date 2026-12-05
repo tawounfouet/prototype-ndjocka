@@ -116,3 +116,20 @@ test('la synthèse compacte reste lisible sur mobile sans permettre de mutation'
   await expect(page.getByRole('button',{name:/Enregistrer un prêt réel/})).toBeDisabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+
+test('changer de bénéficiaire efface les preuves déclaratives et montants précédents', async ({page}) => {
+  await page.getByRole('button', {name:'Nouveau dossier'}).click();
+  await page.getByRole('button', {name:/M001-26/}).click();
+  await page.getByRole('button', {name:'Suivant', exact:true}).click();
+  await page.getByRole('textbox', {name:'Capital envisagé (€)'}).fill('1000');
+  await page.getByRole('combobox', {name:'Tontine déjà perçue'}).selectOption('yes');
+  await page.getByRole('button', {name:'Précédent', exact:true}).click();
+  await page.getByRole('button', {name:/M002-26/}).click();
+  await page.getByRole('button', {name:'Suivant', exact:true}).click();
+
+  await expect(page.getByRole('textbox', {name:'Capital envisagé (€)'})).toHaveValue('');
+  await expect(page.getByRole('combobox', {name:'Tontine déjà perçue'})).toHaveValue('unknown');
+  await expect(page.getByText(/0 \/ 5 point/)).toBeVisible();
+  await expect(page.getByRole('button', {name:/Voir le récapitulatif/})).toBeDisabled();
+});
