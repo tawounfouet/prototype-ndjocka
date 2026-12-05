@@ -29,7 +29,7 @@ export function SidebarUtilities({ onCreateLoan, onRecordContribution, allowDemo
           >
             <Coins className="h-4 w-4 shrink-0 text-[#D4A441]" />
             Enregistrer une cotisation
-          </button>}}}
+          </button>}
         </div>
       </section>
 
