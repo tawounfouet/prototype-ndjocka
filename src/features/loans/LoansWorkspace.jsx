@@ -141,7 +141,7 @@ function RealLoanList({ members, loading, data, error, onRetry, onNew, page, onP
                     </p>
                     <p className="text-sm font-bold text-[#775017] mt-2">Capital initial : {principalLabel(loan)}</p>
                     <span className="inline-flex mt-2 rounded-full bg-[#F0E2C3] border border-[#E0CAA1] text-[#795A29] text-[11px] font-medium px-2.5 py-1">
-                      {loanStatusLabel(loan.status)}
+                      {loan.source_kind === 'historical' ? `Excel : ${loan.source_status} (non certifié)` : loanStatusLabel(loan.status)}
                     </span>
                   </div>
                   <button type="button" className={SECONDARY}
