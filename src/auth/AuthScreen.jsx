@@ -6,6 +6,7 @@ import { Label } from '../components/ui/label';
 import { Card, CardContent } from '../components/ui/card';
 import { NdjockaLogo } from '../shared/ui/NdjockaLogo';
 import { useAuth } from './AuthProvider';
+import { isLocalRecette } from '../lib/supabase';
 import '../styles/auth.css';
 
 const googleEnabled = import.meta.env.VITE_SUPABASE_GOOGLE_ENABLED === 'true';
@@ -80,7 +81,7 @@ export function AuthScreen({ passwordReset = false }) {
               <span className="block text-[10px] text-[#816A4B]">Gestion de tontine</span>
             </div>
           </div>
-          <div className="nd-auth-chip"><span className="nd-auth-dot" /> ENVIRONNEMENT DE DÉMONSTRATION</div>
+          <div className="nd-auth-chip"><span className="nd-auth-dot" /> {isLocalRecette ? 'RECETTE LOCALE - COMPTES FICTIFS' : 'ACCÈS CONTRÔLÉ'}</div>
         </header>
 
         <div className="nd-auth-left-center">

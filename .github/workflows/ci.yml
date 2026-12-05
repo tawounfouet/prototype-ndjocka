@@ -1,9 +1,9 @@
 name: Frontend CI
 on:
   push:
-    branches: [main, feat/loans-vsl01-vsl03-readonly, feat/supabase-auth-shadcn, feat/loans-qualification-and-local-recette]
+    branches: [main, feat/loans-vsl01-vsl03-readonly, feat/supabase-auth-shadcn, feat/loans-qualification-and-local-recette, feat/ndjocka-loans-p0-p1-unified-ux, feat/ndjocka-loans-p1-1-detail-ux]
   pull_request:
-    branches: [main]
+    branches: [main, feat/supabase-auth-shadcn, feat/ndjocka-loans-p0-p1-unified-ux]
 permissions:
   contents: read
 jobs:

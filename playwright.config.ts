@@ -7,7 +7,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', {open:'never'}]],
   use: {
-    baseURL: 'http://127.0.0.1:5173',
+    baseURL: 'http://127.0.0.1:5187',
     trace: 'off',
     screenshot: 'off',
     video: 'off'
@@ -18,9 +18,9 @@ export default defineConfig({
     { name: 'webkit', use: { ...devices['Desktop Safari'] } }
   ],
   webServer: {
-    command: 'npm run dev -- --host 127.0.0.1',
-    url: 'http://127.0.0.1:5173/e2e/loans-harness.html',
-    reuseExistingServer: !process.env.CI,
+    command: 'npm run dev -- --host 127.0.0.1 --port 5187 --strictPort',
+    url: 'http://127.0.0.1:5187/e2e/loans-harness.html',
+    reuseExistingServer: false,
     timeout: 60_000
   }
 });
