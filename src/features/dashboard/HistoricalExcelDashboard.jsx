@@ -26,6 +26,7 @@ const money = (cents) => new Intl.NumberFormat('fr-FR', {
 export function HistoricalExcelDashboard({ onOpenLoans }) {
   const [loans, setLoans] = useState([]);
   const [repaymentsCount, setRepaymentsCount] = useState(null);
+  const [memberCount, setMemberCount] = useState(null);
   const [total, setTotal] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -37,12 +38,15 @@ export function HistoricalExcelDashboard({ onOpenLoans }) {
     setError(null);
     async function load() {
       if (!supabase) throw new Error('Supabase non configuré');
-      const [portfolio, repayment] = await Promise.all([
+      const [portfolio, repayment, directory] = await Promise.all([
         listLoanSummaries(supabase, {page:0,pageSize:50}),
         supabase.from('ndjocka_historical_repayments')
-          .select('repayment_ref', {count:'exact', head:true})
+          .select('repayment_ref', {count:'exact', head:true}),
+        supabase.from('ndjocka_members')
+          .select('member_ref', {count:'exact', head:true})
       ]);
       if (repayment.error) throw repayment.error;
+      if (directory.error) throw directory.error;
       if (portfolio.total !== portfolio.items.length) {
         throw new Error('La page ne contient pas la totalité du portefeuille');
       }
@@ -50,6 +54,7 @@ export function HistoricalExcelDashboard({ onOpenLoans }) {
         setLoans(portfolio.items);
         setTotal(portfolio.total);
         setRepaymentsCount(repayment.count);
+        setMemberCount(directory.count);
       }
     }
     load().catch(() => {
@@ -79,7 +84,7 @@ export function HistoricalExcelDashboard({ onOpenLoans }) {
     {label:'Principal remboursé inscrit',value:money(metrics.paid),icon:RefreshCcw},
     {label:'Reste affiché par Excel',value:money(metrics.displayedBalance),icon:ShieldAlert},
     {label:'Remboursements saisis',value:repaymentsCount===null?'À vérifier':String(repaymentsCount),icon:BookUser},
-    {label:'Membres du référentiel',value:'23 fiches dans le module Membres',icon:Users}
+    {label:'Membres du référentiel',value:memberCount===null?'À vérifier':String(memberCount),icon:Users}
   ] : [];
 
   return <section className="space-y-4" aria-label="Vue Excel 2026">
