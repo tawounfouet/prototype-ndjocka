@@ -21,6 +21,12 @@ const loanFixtures = [
 const fixture = new URLSearchParams(window.location.search).get('fixture');
 const exposeLoans = Boolean(fixture?.startsWith('loans'));
 const fixtureLoans = loanFixtures.map((loan, index) => {
+  if (fixture === 'loans-hosted') return {
+    ...loan,
+    member_ref: 'M' + String(index + 1).padStart(3, '0') + '-99',
+    source_kind: 'app',
+    source_status: 'SYNTHETIC_RECETTE'
+  };
   if (index !== 0) return loan;
   if (fixture === 'loans-rate') return { ...loan, monthly_rate_fraction: '0.05' };
   if (fixture === 'loans-settled') return { ...loan, status: 'settled' };
