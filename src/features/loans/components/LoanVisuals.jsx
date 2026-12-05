@@ -15,7 +15,7 @@ export function LoanDataOrigin({ local = false, simulated = false }) {
         {simulated ? <LockKeyhole className="w-4 h-4 mt-0.5 shrink-0" /> : <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0" />}
         <div>
           <p className="text-xs font-bold uppercase tracking-wide">
-            {simulated ? 'Simulation - aucune écriture' : local ? 'Recette locale - données fictives' : 'Données Supabase - lecture seule'}
+            {simulated ? (local ? 'Recette locale - simulation fictive' : 'Simulation - aucune écriture') : local ? 'Recette locale - données fictives' : 'Données Supabase - lecture seule'}
           </p>
           <p className="text-xs mt-1">
             {simulated
