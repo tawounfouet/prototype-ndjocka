@@ -58,7 +58,7 @@ export function sourceMoney(principal, currency) {
 }
 
 export function sourceCentsMoney(cents) {
-  if (cents === null || cents === undefined || !/^\\d+$/.test(String(cents))) {
+  if (cents === null || cents === undefined || !/^\d+$/.test(String(cents))) {
     return missingField();
   }
   const amount = Number(cents) / 100;
