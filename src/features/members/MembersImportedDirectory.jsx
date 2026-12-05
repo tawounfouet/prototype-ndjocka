@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, BookUser, RefreshCw, Search, ShieldCheck } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { supabase, isLocalRecette } from '../../lib/supabase';
+import { LoanDataOrigin } from '../loans/components/LoanVisuals';
 import { listAdminMembers, classifyLoanDataError } from '../loans/api/loansRepository';
 
 export function MembersImportedDirectory() {
@@ -49,6 +50,7 @@ export function MembersImportedDirectory() {
 
   return (
     <section className="space-y-4" aria-label="Annuaire des membres importés">
+      <LoanDataOrigin local={isLocalRecette}/>
       <div className="bg-[#FDFBF6] rounded-xl border border-[#E4D3B2] p-4 sm:p-5 shadow-sm">
         <div className="flex flex-wrap gap-3 justify-between items-start">
           <div className="flex gap-3">
@@ -56,9 +58,11 @@ export function MembersImportedDirectory() {
               <BookUser className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-serif font-bold text-lg text-[#21180E]">Annuaire NDJOCKA 2026</h2>
+              <h2 className="font-serif font-bold text-lg text-[#21180E]">{isLocalRecette ? 'Annuaire NDJOCKA - recette locale' : 'Annuaire NDJOCKA 2026'}</h2>
               <p className="text-xs text-[#706044] mt-1">
-                Source : classeur de gestion, onglet « Liste des membres ». Données réelles, lecture seule.
+                {isLocalRecette
+                  ? 'Trois fiches synthétiques persistées dans Supabase local. Lecture seule.'
+                  : 'Source : classeur de gestion, onglet « Liste des membres ». Référentiel Supabase, lecture seule.'}
               </p>
             </div>
           </div>
@@ -129,7 +133,9 @@ export function MembersImportedDirectory() {
         </div>
       )}
       <p className="text-xs text-[#6C583A] px-1 leading-relaxed">
-        Les montants importés sont des valeurs de référence, pas des paiements encaissés. Ils ne sont pas inclus dans les KPI ou les opérations simulées.
+        {isLocalRecette
+          ? 'Jeu synthétique de recette : aucun adhérent réel et aucun paiement.'
+          : 'Les montants importés sont des valeurs de référence, pas des paiements encaissés. Ils ne sont pas inclus dans les KPI ou les opérations simulées.'}
         Aucune fiche n'attribue automatiquement un compte Supabase Auth. Les codes d'accès aux immeubles sont exclus.
       </p>
     </section>
